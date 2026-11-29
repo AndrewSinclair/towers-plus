@@ -975,7 +975,7 @@ function startDaily(date,mode){
   $('dailySheet').classList.remove('show');
   startEl.classList.remove('show');
   n=d.n;newGame();
-  setHash(`#daily-${date}-${mode}`);
+  setHash(`#daily-${mode}`);
   say(`Daily puzzle (${dateLabel(date)}, ${mode==='speed'?'speedrun':'fewest moves'}): get every disk onto the Goal rod on the right. ${ruleLabel(d.rule)}, par ${d.par.toLocaleString()}.`+(d.rule==='classic'?'':' '+VR[d.rule].rule)+' The clock starts on your first move.');
   boardEl.focus({preventScroll:true});
 }
@@ -986,7 +986,7 @@ function dailyDone(){
   if(isBest){try{localStorage.setItem(dailyKey(date,mode),JSON.stringify(cur))}catch(e){}}
   $('winTitle').textContent=moves===pz.par?'Perfect — par!':'Daily puzzle solved!';
   $('winText').textContent=`${dateLabel(date)} · ${mode==='speed'?'Speedrun':'Fewest moves'}: ${moves.toLocaleString()} moves (par ${pz.par.toLocaleString()}) in ${fmtMs(ms)}.`+(isBest?(prev?' New personal best.':''):` Your best: ${mode==='speed'?fmtMs(prev.ms):prev.moves.toLocaleString()+' moves'}.`);
-  setShare(mode==='speed'?`I speedran the Towers+ daily puzzle for ${dateLabel(date)} (${ruleLabel(rule)}) in ${fmtMs(ms)}.`:`I solved the Towers+ daily puzzle for ${dateLabel(date)} (${ruleLabel(rule)}) in ${moves.toLocaleString()} moves (par ${pz.par.toLocaleString()}).`,isBest,`#daily-${date}-${mode}`);
+  setShare(mode==='speed'?`I speedran the Towers+ daily puzzle for ${dateLabel(date)} (${ruleLabel(rule)}) in ${fmtMs(ms)}.`:`I solved the Towers+ daily puzzle for ${dateLabel(date)} (${ruleLabel(rule)}) in ${moves.toLocaleString()} moves (par ${pz.par.toLocaleString()}).`,isBest,`#daily-${mode}`);
   $('splits').hidden=true;
   $('harder').style.display='';$('harder').textContent=mode==='speed'?'Now go for fewest moves':'Now speedrun it';
   $('again').style.display='';$('again').classList.remove('solo');$('again').textContent='Retry';
@@ -997,18 +997,19 @@ function dailyDone(){
   $('harder').focus({preventScroll:true});
 }
 $('dailyBar').onclick=()=>openDaily();
-$('dMoves').onclick=()=>startDaily(sheetDate||todayKey(),'moves');
-$('dSpeed').onclick=()=>startDaily(sheetDate||todayKey(),'speed');
+$('dMoves').onclick=()=>startDaily(todayKey(),'moves');
+$('dSpeed').onclick=()=>startDaily(todayKey(),'speed');
 $('dClose').onclick=()=>$('dailySheet').classList.remove('show');
 $('dailySheet').addEventListener('pointerdown',e=>{if(e.target===$('dailySheet'))$('dailySheet').classList.remove('show')});
-// a shared link like #daily-2026-11-29-speed opens that day's puzzle in that mode
+// a shared link like #daily-speed opens TODAY's puzzle (by the player's own clock) in that mode.
+// The link never carries a date, so it can't be used to open a future day's puzzle.
+// Older links that still contain a date are accepted, but the date in them is ignored.
 function routeHash(){
   const h=location.hash;
-  const m=h.match(/^#daily-(\d{4})-(\d{2})-(\d{2})-(moves|speed)$/);
+  const m=h.match(/^#daily(?:-\d{4}-\d{2}-\d{2})?-(moves|speed)$/);
   if(m){
-    const dt=new Date(+m[1],+m[2]-1,+m[3]);
-    const date=isNaN(dt)?todayKey():dateKey(dt);
-    if(!(pz&&pz.daily&&pz.daily.date===date&&pz.daily.mode===m[4]&&!won))startDaily(date,m[4]);
+    const date=todayKey();
+    if(!(pz&&pz.daily&&pz.daily.date===date&&pz.daily.mode===m[1]&&!won))startDaily(date,m[1]);
     return true;
   }
   if(h==='#daily'){openDaily();return true}
