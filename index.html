@@ -39,12 +39,8 @@ h1{font:800 clamp(24px,6.6vw,46px)/1.05 "Baloo 2",system-ui,sans-serif;margin:0;
 .pegs{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;position:relative;z-index:1}
 .peg{position:relative;display:flex;flex-direction:column-reverse;align-items:center;cursor:pointer;border-radius:14px 14px 0 0;padding-top:46px;transition:background .15s}
 .peg::before{content:"";position:absolute;bottom:0;left:50%;width:10px;margin-left:-5px;top:30px;border-radius:6px 6px 0 0;background:linear-gradient(90deg,var(--rod),var(--baseHi) 45%,var(--rod));z-index:0}
-.peg.cursor{background:color-mix(in srgb,var(--acc) 12%,transparent);outline:3px solid var(--acc);outline-offset:-3px}
-.peg.cursor .tag{color:var(--acc);font-weight:800}
-.peg.cursor.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);outline-color:var(--ok)}
-.peg.cursor.ok .tag{color:var(--ok)}
-.peg.cursor.no{outline-style:dashed}
-.peg.target{background:color-mix(in srgb,var(--ok) 12%,transparent)}
+.peg.cursor{background:color-mix(in srgb,var(--ink) 9%,transparent);outline:3px solid color-mix(in srgb,var(--ink) 55%,transparent);outline-offset:-3px}
+.peg.cursor .tag{color:var(--ink);font-weight:800}
 .tag{position:absolute;top:4px;left:0;right:0;text-align:center;font:700 13px Nunito,sans-serif;color:var(--mute)}
 .disk{position:relative;z-index:1;height:var(--h);border-radius:999px;margin-top:var(--g,3px);
 background:linear-gradient(180deg,color-mix(in srgb,var(--c) 70%,#fff) 0,var(--c) 38%,color-mix(in srgb,var(--c) 75%,#000) 100%);
@@ -201,12 +197,9 @@ kbd{font:700 13px Nunito,sans-serif;border:1px solid var(--line);border-bottom-w
 .goalTag{margin-left:5px;padding:0 7px;border-radius:99px;background:#f3c623;color:#2a1d14;font-size:11px;font-weight:800;letter-spacing:.02em;vertical-align:1px}
 .peg.goal::after{content:"";position:absolute;left:4%;right:4%;bottom:0;height:45%;background:radial-gradient(ellipse at 50% 100%,#f3c62338,transparent 70%);pointer-events:none;z-index:0}
 .peg.goal.done::after{background:radial-gradient(ellipse at 50% 100%,#f3c62366,transparent 75%)}
-/* mouse hover: show which rod a click will hit — neutral when picking up, green for a legal drop, red dashed for an illegal one */
+/* mouse hover: one neutral outline on the rod a click will hit; legality is only revealed when you try the move */
 @media (hover:hover) and (pointer:fine){
-  .peg:hover{outline:2px solid color-mix(in srgb,var(--ink) 35%,transparent);outline-offset:-2px;background:color-mix(in srgb,var(--ink) 6%,transparent)}
-  .holding .peg.target:hover{outline:3px solid var(--ok);outline-offset:-3px;background:color-mix(in srgb,var(--ok) 22%,transparent)}
-  .holding .peg:not(.target):not(.src):hover{outline:3px dashed var(--acc);outline-offset:-3px;background:color-mix(in srgb,var(--acc) 10%,transparent)}
-  .holding .peg.src:hover{outline:2px dashed color-mix(in srgb,var(--ink) 35%,transparent)}
+  .board:not([data-kb]) .peg:hover{outline:3px solid color-mix(in srgb,var(--ink) 55%,transparent);outline-offset:-3px;background:color-mix(in srgb,var(--ink) 9%,transparent)}
 }
 /* modes */
 [hidden]{display:none!important}
@@ -484,8 +477,7 @@ function render(){
     if(i===2){cls.push('goal');if(p.length===n)cls.push('done')}
     if(sel===i)cls.push('src');
     if(vr&&(vr.rule==='oneway'||vr.rule==='adjacent'))cls.push('tipped');
-    if(i===cursor&&boardEl.dataset.kb){cls.push('cursor');if(sel!==null&&i!==sel)cls.push(canMove(sel,i)?'ok':'no')}
-    if(sel!==null&&i!==sel&&canMove(sel,i))cls.push('target');
+    if(i===cursor&&boardEl.dataset.kb)cls.push('cursor');
     const lm=solving&&solving.last;
     if(lm&&lm[0]===i)cls.push('from');
     const disks=p.map((d,j)=>{
@@ -1288,6 +1280,8 @@ window.addEventListener('pointerup',e=>{
   if(i!==null&&i!==from&&sel===from)select(i);
 });
 window.addEventListener('pointercancel',()=>drag=null);
+// moving the mouse hands the highlight back from the keyboard cursor to the hover outline
+pegsEl.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&boardEl.dataset.kb){delete boardEl.dataset.kb;render()}});
 
 /* keyboard */
 const act0=fn=>{fn()};
