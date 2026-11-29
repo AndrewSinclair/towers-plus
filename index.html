@@ -989,9 +989,9 @@ function revAll(rule,k){
         if(dist[ps]<0){dist[ps]=dist[sc]+1;q[tl++]=ps}}}}
   return dist;
 }
-// classic twice as likely; disk counts chosen so plenty of positions need 500–1,000 moves
-const DAILY_POOL=[['classic',10],['classic',10],['adjacent',7],['oneway',7],['color',9]];
-const DAILY_MIN=500,DAILY_MAX=1000,dailyCache={};
+// classic twice as likely; disk counts chosen so plenty of positions need 250–500 moves
+const DAILY_POOL=[['classic',9],['classic',9],['adjacent',6],['oneway',6],['color',8]];
+const DAILY_MIN=250,DAILY_MAX=500,dailyCache={};
 const dateKey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const todayKey=()=>dateKey(new Date());
 function dateLabel(key){const [y,m,d]=key.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}
@@ -1008,7 +1008,7 @@ function dailyFor(date){
   for(let d=k;d>=1;d--)start[pos[d]].push(d);
   return dailyCache[date]={date,rule,n:k,start,par:rv[code]};
 }
-const dailyKey=(date,mode)=>`hanoi-daily-${date}-${mode}`;
+const dailyKey=(date,mode)=>`hanoi-daily2-${date}-${mode}`;
 function dailyBest(date,mode){try{return JSON.parse(localStorage.getItem(dailyKey(date,mode)))}catch(e){return null}}
 const dailyBetter=(mode,a,b)=>!b||(mode==='speed'?(a.ms<b.ms||(a.ms===b.ms&&a.moves<b.moves)):(a.moves<b.moves||(a.moves===b.moves&&a.ms<b.ms)));
 const dailyResult=(mode,b)=>!b?'Not played yet':mode==='speed'?`Best ${fmtMs(b.ms)}`:`Best ${b.moves.toLocaleString()} moves`;

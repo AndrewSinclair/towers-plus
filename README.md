@@ -4,7 +4,7 @@
 
 ## Modes
 
-- **Daily puzzle:** one scrambled position per calendar day (500–1,000 moves, sometimes with a variant rule), played for fewest moves or as a speedrun. Links like `#daily-speed` open the player's own *today* puzzle in that mode. The date comes from the player's device, never the link, so links can't unlock future puzzles.
+- **Daily puzzle:** one scrambled position per calendar day (250–500 moves, sometimes with a variant rule), played for fewest moves or as a speedrun. Links like `#daily-speed` open the player's own *today* puzzle in that mode. The date comes from the player's device, never the link, so links can't unlock future puzzles.
 - **Levels:** 3 to 16 disks, with stars for solving in the fewest moves.
 - **Puzzles:** 9 scrambled starting positions per disk count, each with an exact par.
 - **Variants:** extra rules that make the classic game harder:
