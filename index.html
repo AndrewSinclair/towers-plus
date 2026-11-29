@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="theme-color" content="#1b1410">
+<script>try{if(localStorage.getItem('hanoi-theme')==='light')document.documentElement.classList.add('ui-light')}catch(e){}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Towers+ · Tower of Hanoi</title>
 <meta name="description" content="Towers+: the Tower of Hanoi, plus puzzles, rule variants and speedruns. Free, in your browser, on phone or desktop.">
@@ -13,12 +15,12 @@
    PICTURE: the board itself, large, at the top
    COLOUR/TYPE: warm maple table, deep walnut base, rainbow toy-paint disks, vermilion accent; Baloo 2 + Nunito
    LAYOUT: title row, board, status strip, controls; stacks naturally on phones */
-:root{color-scheme:light dark;
+:root{color-scheme:dark;
 --bg:light-dark(#efe2c8,#1b1410);--ink:light-dark(#2a1d14,#f4e9d8);--mute:light-dark(#6e5a48,#bba68e);
 --panel:light-dark(#fff7e8,#271d17);--line:light-dark(#d9c4a0,#3d2f25);
 --base:light-dark(#6b3f22,#4a2b17);--baseHi:light-dark(#8a5631,#6a4026);--rod:light-dark(#8c5a35,#7a4d2c);
 --acc:#e2462c;--ok:#2f9e5b}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root.ui-light{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 body{margin:0;position:fixed;inset:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;-webkit-tap-highlight-color:transparent;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -117,7 +119,7 @@ kbd{font:700 13px Nunito,sans-serif;border:1px solid var(--line);border-bottom-w
 .lvl{height:100%;min-height:0;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px;border-radius:16px;background:var(--panel);border:1px solid var(--line)}
 .lvl .num{font:800 clamp(20px,4.6vh,34px)/1 "Baloo 2",sans-serif}
 .lvl .num small{font:700 13px Nunito,sans-serif;color:var(--mute);margin-left:3px}
-.lvl .st{font-size:16px;line-height:1;letter-spacing:1px;color:var(--line)}
+.lvl .st{font-size:16px;line-height:1;letter-spacing:1px;color:color-mix(in srgb,var(--mute) 45%,transparent)}
 .lvl .st b{color:#e9a91c;font-weight:400}
 .lvl .bs{font-size:13px;line-height:1.2;color:var(--mute);white-space:nowrap;font-weight:600}
 .lvl.done{background:color-mix(in srgb,#f3c623 9%,var(--panel))}
@@ -194,6 +196,8 @@ kbd{font:700 13px Nunito,sans-serif;border:1px solid var(--line);border-bottom-w
 #dailySheet .card>button{margin-top:12px;width:100%}
 @media (orientation:landscape) and (max-height:560px){.startHead{flex-wrap:nowrap;align-items:center;column-gap:12px}.startHead .titleBox{flex:none}.startHead .dailyBar{order:0;flex:1 1 auto;width:auto;margin-top:0}.dailyBar{min-height:38px;padding:3px 12px;margin-top:6px}.dTxt{flex-direction:row;align-items:baseline;gap:10px}.dTxt strong{font-size:15px}
   #dailySheet .card{padding:12px 16px}.dHead{margin-bottom:8px}.dMode{min-height:50px}#dailySheet .shNote{display:none}#dailySheet .card>button{margin-top:8px;min-height:36px}}
+.themeRow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);color:var(--ink);font-weight:700}
+.themeRow button{min-height:40px}
 /* modes */
 [hidden]{display:none!important}
 .modeRow{flex:none;display:flex;gap:8px;align-items:stretch;margin-top:clamp(8px,1.6vh,14px)}
@@ -409,6 +413,7 @@ body.vr .controls button{flex:1 1 28%}
       <kbd>Esc</kbd> cancel · <kbd>U</kbd> or <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo ·
       <kbd>R</kbd> restart · <kbd>+</kbd> <kbd>−</kbd> disks · <kbd>L</kbd> menu · <kbd>S</kbd> speedrun on/off (in the menu) · <kbd>D</kbd> daily puzzle (in the menu)</p>
     <p class="keys"><strong style="color:var(--ink)">Watching a solution:</strong> <kbd>Space</kbd> play or pause · <kbd>←</kbd> <kbd>→</kbd> step · <kbd>Home</kbd> <kbd>End</kbd> jump · <kbd>+</kbd> <kbd>−</kbd> speed · <kbd>Esc</kbd> done</p>
+    <div class="themeRow"><span>Appearance</span><button id="themeBtn"></button></div>
     <button class="pri" id="rulesClose">Got it</button>
   </div></section>
 </div>
@@ -1267,6 +1272,10 @@ document.addEventListener('keydown',e=>{
 $('undo').onclick=undo;
 const rulesEl=$('rules');
 $('rulesBtn').onclick=()=>rulesEl.classList.add('show');
+const themeBtn=$('themeBtn');
+const syncTheme=()=>{const light=document.documentElement.classList.contains('ui-light');themeBtn.textContent=light?'Switch to dark':'Switch to light';const m=document.querySelector('meta[name=theme-color]');if(m)m.content=light?'#efe2c8':'#1b1410'};
+themeBtn.onclick=()=>{const light=document.documentElement.classList.toggle('ui-light');try{localStorage.setItem('hanoi-theme',light?'light':'dark')}catch(e){}syncTheme()};
+syncTheme();
 $('rulesClose').onclick=()=>rulesEl.classList.remove('show');
 rulesEl.addEventListener('pointerdown',e=>{if(e.target===rulesEl)rulesEl.classList.remove('show')});
 const ro=new ResizeObserver(()=>render());ro.observe(pegsEl);
