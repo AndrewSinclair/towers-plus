@@ -30,6 +30,10 @@ Every game has its own link, so you can send someone straight to it (add `-speed
 
 `1` `2` `3` or `←` `→` + `Space` to move disks · `U` undo · `R` restart · `L` menu · `S` toggles speedrun and `D` opens the daily puzzle in the menu.
 
+## Install on your phone
+
+Open the site in Safari on iPhone (or Chrome on Android), tap **Share → Add to Home Screen**, and Towers+ gets its own icon and opens full screen like an app. It also works offline once it has been opened.
+
 ## Play locally
 
 Open `index.html` in a browser. Scores are saved in the browser's local storage.
