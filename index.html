@@ -492,7 +492,7 @@ function render(){
       const width=30+70*(d/n);
       const lifted=(sel===i&&j===p.length-1?' lifted':'')+(lm&&lm[1]===i&&j===p.length-1?' moved':'');
       const [c,t]=diskColor(d);
-      return `<div class="disk${lifted}" style="--c:${c};--t:${t};--h:${H}px;--g:${gap}px;width:${width}%" aria-label="Disk ${d}">${d}</div>`;
+      return `<div class="disk${lifted}" style="--c:${c};--t:${t};--h:${H}px;--g:${gap}px;width:${width}%" data-d="${d}" aria-label="Disk ${d}">${d}</div>`;
     }).join('');
     return `<div class="${cls.join(' ')}" data-i="${i}" role="button" aria-label="Rod ${i+1}${i===2?' (goal)':''}, ${p.length} disks"><span class="tag">${i+1}${i===2?'<b class="goalTag">Goal</b>':''}</span>${vr&&vr.rule==='oneway'?`<span class="vtip">→ ${(i+1)%3+1}</span>`:vr&&vr.rule==='adjacent'?`<span class="vtip">${i===1?'↔ 1, 3':'↔ 2'}</span>`:''}${disks}</div>`;
   }).join('');
@@ -705,9 +705,24 @@ function checkWin(){
 
 function undo(){
   if(!history.length||won||solving)return;
-  const [a,b]=history.pop();
+  const [a,b]=history.pop(),d=pegs[b][pegs[b].length-1];
+  const was=pegsEl.querySelector(`.disk[data-d="${d}"]`),from=was&&was.getBoundingClientRect();
   pegs[a].push(pegs[b].pop());moves++;sel=null;
   say('Undid last move (undo still counts as a move).');render();
+  if(from)flyDisk(d,from);
+}
+// animate a disk from where it was drawn (a rect) to where it is now: up, across, down
+function flyDisk(d,from){
+  const el=pegsEl.querySelector(`.disk[data-d="${d}"]`);
+  if(!el||!el.animate||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const to=el.getBoundingClientRect(),dx=from.left-to.left,dy=from.top-to.top;
+  const lift=pegsEl.getBoundingClientRect().top+10-to.top;   // just above the rods
+  el.animate([
+    {transform:`translate(${dx}px,${dy}px)`},
+    {transform:`translate(${dx}px,${lift}px)`,offset:.3},
+    {transform:`translate(0,${lift}px)`,offset:.7},
+    {transform:'none'}
+  ],{duration:340,easing:'ease-in-out'});
 }
 
 /* auto-solve from the current position (works mid-game) */
@@ -796,7 +811,10 @@ function pPlay(on){
   }
   pUpdate();
 }
-function pStep(dir){if(!solving)return;pPause();if(dir>0&&solving.idx<solving.steps.length)pApply();if(dir<0&&solving.idx>0)pUnapply();pUpdate()}
+function pStep(dir){if(!solving)return;pPause();if(dir>0&&solving.idx<solving.steps.length)pApply();
+  let fly=null;
+  if(dir<0&&solving.idx>0){const b=solving.steps[solving.idx-1][1],d=pegs[b][pegs[b].length-1],el=pegsEl.querySelector(`.disk[data-d="${d}"]`);if(el)fly=[d,el.getBoundingClientRect()];pUnapply()}
+  pUpdate();if(fly)flyDisk(fly[0],fly[1])}
 function pJump(toEnd){if(!solving)return;pPause();const S=solving;if(toEnd)while(S.idx<S.steps.length)pApply();else{pegs=S.base.map(p=>p.slice());S.idx=0;S.last=null}pUpdate()}
 function pSpeed(d){if(!solving)return;const S=solving,was=!!S.tick;S.speed=Math.max(0,Math.min(SPEEDS.length-1,S.speed+d));if(was)pPlay(true);else pUpdate()}
 // leave the player and put the board back exactly where the player left it
