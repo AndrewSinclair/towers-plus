@@ -201,6 +201,11 @@ kbd{font:700 13px Nunito,sans-serif;border:1px solid var(--line);border-bottom-w
 @media (hover:hover) and (pointer:fine){
   .board:not([data-kb]) .peg:hover{outline:3px solid color-mix(in srgb,var(--ink) 55%,transparent);outline-offset:-3px;background:color-mix(in srgb,var(--ink) 9%,transparent)}
 }
+.board.tutoring{padding-top:38px}
+.tutorBadge{position:absolute;top:8px;left:50%;transform:translateX(-50%);white-space:nowrap;z-index:2;padding:3px 10px;border-radius:99px;font:800 12px/1.4 Nunito,sans-serif;background:color-mix(in srgb,var(--ok) 22%,var(--panel));color:var(--ink);border:1px solid var(--ok);pointer-events:none}
+.tutorBadge.off{background:color-mix(in srgb,var(--acc) 22%,var(--panel));border-color:var(--acc)}
+.tutorBadge.flash{animation:tflash .5s}
+@keyframes tflash{0%,100%{transform:translateX(-50%)}30%{transform:translateX(-50%) scale(1.15)}}
 /* modes */
 [hidden]{display:none!important}
 .modeRow{flex:none;display:flex;gap:8px;align-items:stretch;margin-top:clamp(8px,1.6vh,14px)}
@@ -265,6 +270,7 @@ body.vr .controls button{flex:1 1 28%}
 
   <div class="board" id="board" tabindex="0" aria-label="Game board. Use 1, 2, 3 or arrow keys to choose a rod, Space to pick up or drop.">
     <div class="pegs" id="pegs"></div>
+    <div class="tutorBadge" id="tutorBadge" hidden></div>
     <div class="base"></div>
     <div class="win" id="win" role="dialog" aria-live="polite">
       <div class="inner">
@@ -460,7 +466,9 @@ function newGame(){
   else{pegs=[[],[],[]];for(let d=n;d>=1;d--)pegs[0].push(d)}
   sel=null;moves=0;history=[];won=false;t0=null;pzEnd=null;clearInterval(timer);
   $('win').classList.remove('show');
+  tutorUsed=tutorOn&&vr&&vr.rule==='color';
   syncHash();
+  tutorBadge(false);
   say('Tap a rod to pick up its top disk, then tap where it goes.');
   render();
 }
@@ -537,6 +545,26 @@ function whyNot(a,b){
   return '';
 }
 function canMove(a,b){return whyNot(a,b)===''}
+/* ---- secret tutor (Three colours, fewest moves): flags moves that leave the optimal path ---- */
+let tutorOn=false,tutorUsed=false;const tutorDist={};
+const tutorActive=()=>tutorOn&&vr&&vr.rule==='color'&&!run&&!pz;
+function tutorTable(){const key='color'+n;return tutorDist[key]||(tutorDist[key]=revAll('color',n))}
+const togo=()=>tutorTable()[codeOf(pegs)];
+function tutorBadge(flash){
+  const el=$('tutorBadge');
+  boardEl.classList.toggle('tutoring',tutorActive());
+  if(!tutorActive()){el.hidden=true;return}
+  const over=moves+togo()-vr.par;
+  el.hidden=false;el.classList.toggle('off',over>0);
+  el.textContent=over>0?`Tutor · +${over} over par`:'Tutor · on the optimal path';
+  if(flash){el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')}
+}
+function toggleTutor(){
+  if(!(vr&&vr.rule==='color'&&!run&&!pz))return;
+  tutorOn=!tutorOn;if(tutorOn)tutorUsed=true;
+  say(tutorOn?'Tutor mode on: you will be told whenever a move leaves the optimal path. Scores aren\'t saved.':'Tutor mode off.','good');
+  tutorBadge(true);
+}
 
 function doMove(a,b,record=true){
   pegs[b].push(pegs[a].pop());
@@ -558,7 +586,12 @@ function select(i){
   if(i===sel){sel=null;say('Put it back.');render();return}
   const top=pegs[sel][pegs[sel].length-1],dst=pegs[i][pegs[i].length-1];
   const why=whyNot(sel,i);if(why){reject(i,why);return}
-  doMove(sel,i);sel=null;say('');render();checkWin();
+  const before=tutorActive()?togo():0;
+  doMove(sel,i);sel=null;say('');render();
+  if(tutorActive()){const after=togo(),cost=after-(before-1);
+    if(cost>0)say(`Off the optimal path: that move costs ${cost} extra move${cost>1?'s':''}. Undo to take it back.`,'bad');
+    tutorBadge(cost>0)}
+  checkWin();
 }
 
 function reject(i,text){
@@ -656,10 +689,10 @@ function puzzleDone(){
 function variantDone(){
   won=true;clearInterval(timer);
   const secs=elapsed(),prev=vrBest(vr.rule,n);
-  const isBest=!prev||moves<prev.moves||(moves===prev.moves&&secs<prev.secs);
+  const isBest=!tutorUsed&&(!prev||moves<prev.moves||(moves===prev.moves&&secs<prev.secs));
   if(isBest){try{localStorage.setItem(vrKey(vr.rule,n),JSON.stringify({moves,secs}))}catch(e){}}
   $('winTitle').textContent=moves===vr.par?'Perfect — par!':'Solved!';
-  $('winText').textContent=`${VR[vr.rule].name}: ${moves.toLocaleString()} moves (par ${vr.par.toLocaleString()}) in ${fmt(secs)}.`+(isBest?(prev?' New personal best.':''):` Your best is ${prev.moves.toLocaleString()}.`);
+  $('winText').textContent=`${VR[vr.rule].name}: ${moves.toLocaleString()} moves (par ${vr.par.toLocaleString()}) in ${fmt(secs)}.`+(tutorUsed?' Tutor mode was on, so this score isn\'t saved.':isBest?(prev?' New personal best.':''):` Your best is ${prev.moves.toLocaleString()}.`);
   setShare(`I beat ${VR[vr.rule].name} with ${n} disks in Towers+ in ${moves.toLocaleString()} moves (par ${vr.par.toLocaleString()}) and ${fmt(secs)}.`,isBest,currentHash());
   $('splits').hidden=true;
   const more=n<VMAX;
@@ -699,8 +732,10 @@ function undo(){
   if(!history.length||won||solving)return;
   const [a,b]=history.pop(),d=pegs[b][pegs[b].length-1];
   const was=pegsEl.querySelector(`.disk[data-d="${d}"]`),from=was&&was.getBoundingClientRect();
-  pegs[a].push(pegs[b].pop());moves++;sel=null;
-  say('Undid last move (undo still counts as a move).');render();
+  pegs[a].push(pegs[b].pop());sel=null;
+  if(tutorActive()){moves=Math.max(0,moves-1);say('Undone. Tutor mode takes the move back too.')}
+  else{moves++;say('Undid last move (undo still counts as a move).')}
+  render();tutorBadge(false);
   if(from)flyDisk(d,from);
 }
 // animate a disk from where it was drawn (a rect) to where it is now: up, across, down
@@ -1329,6 +1364,7 @@ document.addEventListener('keydown',e=>{
   if(k==='ArrowDown'&&sel!==null)return act(()=>select(cursor));
   if(k==='Escape')return act(()=>{if(rulesEl.classList.contains('show')){rulesEl.classList.remove('show');return}sel=null;say('Cancelled.');render()});
   if(k==='u'||k==='U'||((e.ctrlKey||e.metaKey)&&(k==='z'||k==='Z')))return act(undo);
+  if((k==='t'||k==='T')&&vr&&vr.rule==='color'&&!run&&!pz)return act(toggleTutor);
   if(k==='r'||k==='R')return act(restart);
   if(run||pz||vr)return;
   if(k==='+'||k==='=')return act(()=>setN(n+1));
@@ -1336,6 +1372,7 @@ document.addEventListener('keydown',e=>{
 });
 
 $('undo').onclick=undo;
+{let taps=0,tt=null;$('min').parentElement.addEventListener('pointerdown',()=>{taps++;clearTimeout(tt);tt=setTimeout(()=>taps=0,700);if(taps>=3){taps=0;toggleTutor()}})}
 const rulesEl=$('rules');
 $('rulesBtn').onclick=()=>rulesEl.classList.add('show');
 const themeBtn=$('themeBtn');
