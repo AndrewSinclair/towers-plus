@@ -1,0 +1,27 @@
+# Towers+
+
+**The Tower of Hanoi, plus puzzles, variants and speedruns.** A mobile-first browser game in a single HTML file, with touch and keyboard controls and no build step.
+
+## Modes
+
+- **Levels:** 3 to 16 disks, with stars for solving in the fewest moves.
+- **Puzzles:** 9 scrambled starting positions per disk count, each with an exact par.
+- **Variants:** extra rules that make the classic game harder:
+  - *Neighbours only:* disks move only between adjacent rods.
+  - *One-way:* disks only travel clockwise.
+  - *Three colours:* a disk may never land on one of its own colour.
+- **Speedrun:** a switch that turns any of the above into a timed run, with records and split times.
+
+Also: an exact solver with a step-by-step solution player, shareable scores, and portrait and landscape layouts.
+
+## Keyboard
+
+`1` `2` `3` or `←` `→` + `Space` to move disks · `U` undo · `R` restart · `L` menu · `S` toggles speedrun in the menu.
+
+## Play locally
+
+Open `index.html` in a browser. Scores are saved in the browser's local storage.
+
+## Deploy
+
+GitHub Pages serves the site from the `main` branch root. To update it, replace `index.html` and push.
