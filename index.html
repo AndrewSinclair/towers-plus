@@ -366,7 +366,7 @@ body.vr .controls button{flex:1 1 28%}
       <div class="view" id="pzListWrap" hidden>
         <div class="pzHead"><button id="pzBack">‹ Sizes</button><strong id="pzTitle">4 disks</strong><span id="pzSub"></span></div>
         <div class="levels" id="pzList"></div>
-        <div class="startFoot"><span>★★★ par · ★★ within 1.5× par · ★ solved</span></div>
+        <div class="startFoot"><span id="pzFoot">★★★ par · ★★ within 1.5× par · ★ solved</span></div>
       </div>
     </div>
     <div class="view" id="viewVariant" hidden>
@@ -457,7 +457,7 @@ const elapsed=()=>t0?Math.floor((Date.now()-t0)/1000):0;
 const fmtMs=ms=>{const t=Math.floor(ms/100),ds=t%10,s=Math.floor(t/10),h=Math.floor(s/3600),m=Math.floor(s/60)%60,sec=String(s%60).padStart(2,'0');return (h?h+':'+String(m).padStart(2,'0'):m)+':'+sec+'.'+ds};
 const runMs=()=>run&&run.t0?(run.end||Date.now())-run.t0:0;
 // run spec: {kind:'levels'|'puzzle'|'variant', target, rule}
-const srKeyOf=sp=>sp.kind==='puzzle'?`hanoi-sr-p-${sp.target}`:sp.kind==='variant'?`hanoi-sr-v-${sp.rule}-${sp.target}`:'hanoi-sr-'+sp.target;
+const srKeyOf=sp=>sp.kind==='puzzle'?`hanoi-sr-p-${sp.target}-${sp.i}`:sp.kind==='variant'?`hanoi-sr-v-${sp.rule}-${sp.target}`:'hanoi-sr-'+sp.target;
 function srBestOf(sp){try{return JSON.parse(localStorage.getItem(srKeyOf(sp)))}catch(e){return null}}
 const srBest=k=>srBestOf({kind:'levels',target:k});
 
@@ -501,8 +501,8 @@ function render(){
   const minEl=$('min'),bestEl=$('best');
   if(run){
     const st=run.steps[run.k];
-    $('lblMin').textContent=run.kind==='puzzle'?'Puzzle':'Level';$('lblTime').textContent='Run time';$('lblBest').textContent='Record';
-    minEl.textContent=run.kind==='puzzle'?'#'+(st.i+1):n;const sm0=document.createElement('small');sm0.textContent='of '+(run.kind==='puzzle'?run.steps.length:run.target);minEl.append(sm0);
+    $('lblMin').textContent=run.kind==='puzzle'?'Par':'Level';$('lblTime').textContent='Run time';$('lblBest').textContent='Record';
+    if(run.kind==='puzzle')minEl.textContent=pz.par.toLocaleString();else{minEl.textContent=n;const sm0=document.createElement('small');sm0.textContent='of '+run.target;minEl.append(sm0)}
     $('time').textContent=fmtMs(runMs());
     const rb=srBestOf(run);bestEl.textContent=rb?fmtMs(rb.ms):'—';
   }else if(pz){
@@ -582,8 +582,8 @@ function recordLevel(k,mv,secs){
   try{b=JSON.parse(localStorage.getItem(key))}catch(e){}
   if(!b||mv<b.moves||(mv===b.moves&&secs<b.secs)){try{localStorage.setItem(key,JSON.stringify({moves:mv,secs}))}catch(e){}}
 }
-const runSpec=()=>({kind:run.kind,target:run.target,rule:run.rule});
-const runName=sp=>sp.kind==='puzzle'?`All ${sp.target}-disk puzzles`:sp.kind==='variant'?`${VR[sp.rule].name}, 3 → ${sp.target} disks`:`3 → ${sp.target} disks`;
+const runSpec=()=>({kind:run.kind,target:run.target,rule:run.rule,i:run.i});
+const runName=sp=>sp.kind==='puzzle'?`${sp.target}-disk puzzle #${sp.i+1}`:sp.kind==='variant'?`${VR[sp.rule].name}, 3 → ${sp.target} disks`:`3 → ${sp.target} disks`;
 const stepLabel=st=>st.i!==undefined?'#'+(st.i+1):st.n+' disks';
 function loadStep(){
   const st=run.steps[run.k];
@@ -596,7 +596,7 @@ function startRun(spec){
   if(typeof spec==='number')spec={kind:'levels',target:spec};
   stopSolve();clearInterval(timer);t0=null;
   clearModes();
-  const steps=spec.kind==='puzzle'?puzzlesFor(spec.target).map((_,i)=>({n:spec.target,i})):Array.from({length:spec.target-2},(_,j)=>({n:j+3}));
+  const steps=spec.kind==='puzzle'?[{n:spec.target,i:spec.i}]:Array.from({length:spec.target-2},(_,j)=>({n:j+3}));
   run={...spec,steps,k:0,t0:null,lvlStart:null,end:null,splits:[]};
   document.body.classList.add('sr');
   $('levelsBtn').textContent='Menu';
@@ -604,7 +604,7 @@ function startRun(spec){
   $('win').classList.remove('show');
   loadStep();
   syncHash();
-  say(spec.kind==='variant'?`Speedrun: ${VR[spec.rule].name}, 3 → ${spec.target}. ${VR_SHORT[spec.rule]}`:`Speedrun: ${runName(spec)}. Clock starts on your first move.`);
+  say(spec.kind==='variant'?`Speedrun: ${VR[spec.rule].name}, 3 → ${spec.target}. ${VR_SHORT[spec.rule]}`:(spec.kind==='puzzle'?`Speedrun: puzzle #${spec.i+1}. Stack every disk on the Goal rod, fast!`:`Speedrun: ${runName(spec)}. Clock starts on your first move.`));
   render();
   boardEl.focus({preventScroll:true});
 }
@@ -624,9 +624,9 @@ function runLevelDone(){
   const isRec=!prev||total<prev.ms;
   if(isRec){try{localStorage.setItem(srKeyOf(run),JSON.stringify({ms:total,splits:run.splits}))}catch(e){}}
   $('winTitle').textContent=isRec?'New record!':'Run complete!';
-  $('winText').textContent=`${runName(run)} in ${fmtMs(total)}.`+(prev?(isRec?` Beat your old record by ${fmtMs(prev.ms-total)}.`:` Record is ${fmtMs(prev.ms)} (${fmtMs(total-prev.ms)} slower).`):'');
+  $('winText').textContent=`${runName(run)} in ${fmtMs(total)}.`+(run.kind==='puzzle'?` ${moves.toLocaleString()} moves (par ${pz.par.toLocaleString()}).`:'')+(prev?(isRec?` Beat your old record by ${fmtMs(prev.ms-total)}.`:` Record is ${fmtMs(prev.ms)} (${fmtMs(total-prev.ms)} slower).`):'');
   setShare(`I speedran Towers+ (${runName(run)}) in ${fmtMs(total)}.`,isRec,currentHash());
-  const sp=$('splits');sp.hidden=false;
+  const sp=$('splits');sp.hidden=run.steps.length<2;
   sp.innerHTML=run.splits.map((ms,i)=>{
     const ps=prev&&prev.splits&&prev.splits[i];
     const d=ps!=null?ms-ps:null;
@@ -1020,7 +1020,7 @@ $('dailySheet').addEventListener('pointerdown',e=>{if(e.target===$('dailySheet')
 const RULE_SLUG={adjacent:'neighbours',oneway:'oneway',color:'colours'};
 const SLUG_RULE={neighbours:'adjacent',neighbors:'adjacent',adjacent:'adjacent',oneway:'oneway',colours:'color',colors:'color',color:'color'};
 function currentHash(){
-  if(run)return run.kind==='levels'?`#level-${run.target}-speed`:run.kind==='puzzle'?`#puzzle-${run.target}-speed`:`#${RULE_SLUG[run.rule]}-${run.target}-speed`;
+  if(run)return run.kind==='levels'?`#level-${run.target}-speed`:run.kind==='puzzle'?`#puzzle-${run.target}-${run.i+1}-speed`:`#${RULE_SLUG[run.rule]}-${run.target}-speed`;
   if(pz&&pz.daily)return `#daily-${pz.daily.mode}`;
   if(pz)return `#puzzle-${pz.n}-${pz.i+1}`;
   if(vr)return `#${RULE_SLUG[vr.rule]}-${n}`;
@@ -1036,8 +1036,9 @@ function routeHash(){
   $('dailySheet').classList.remove('show');$('shareSheet').classList.remove('show');rulesEl.classList.remove('show');
   if(p[0]==='level'){const k=num(p[1]);if(k>=MINN&&k<=MAXN){speed?startRun({kind:'levels',target:k}):chooseLevel(k);return true}}
   if(p[0]==='puzzle'){const k=num(p[1]);if(k>=MINN&&k<=MAXN){
-    if(speed){startRun({kind:'puzzle',target:k});return true}
-    const i=num(p[2]);if(i>=1&&i<=PZ_COUNT){startPuzzle(k,i-1);return true}}}
+    const i=num(p[2]);
+    if(i>=1&&i<=PZ_COUNT){speed?startRun({kind:'puzzle',target:k,i:i-1}):startPuzzle(k,i-1);return true}
+    if(speed){speedOn=true;pzView=k;showStart('puzzle');return true}}}   // old link to a whole group: open that size's list
   if(SLUG_RULE[p[0]]){const rule=SLUG_RULE[p[0]],k=num(p[1]);if(k>=VMIN&&k<=VMAX){speed?startRun({kind:'variant',rule,target:k}):startVariant(rule,k);return true}}
   const m=h.match(/^#daily(?:-\d{4}-\d{2}-\d{2})?-(moves|speed)$/);
   if(m){
@@ -1094,13 +1095,14 @@ let pzView=null;
 function renderPzSizes(){
   const html=[];let sAll=0,stAll=0;
   if(speedOn){
-    let recs=0;
+    let recAll=0;
     for(let k=MINN;k<=MAXN;k++){
-      const rb=srBestOf({kind:'puzzle',target:k});if(rb)recs++;
-      html.push(`<button class="lvl${rb?' done':''}" data-n="${k}" aria-label="Speedrun all ${k}-disk puzzles"><span class="num">${k}<small>disks</small></span><span class="bs${rb?' rec':''}">${rb?fmtMs(rb.ms):'No record'}</span></button>`);
+      let recs=0;for(let i=0;i<PZ_COUNT;i++)if(srBestOf({kind:'puzzle',target:k,i}))recs++;
+      recAll+=recs;
+      html.push(`<button class="lvl${recs?' done':''}" data-n="${k}" aria-label="${k}-disk puzzles, ${recs} speedrun records"><span class="num">${k}<small>disks</small></span><span class="bs${recs?' rec':''}">${recs}/${PZ_COUNT} records</span></button>`);
     }
     $('pzSizes').innerHTML=html.join('');
-    $('pzTotal').textContent=`Solve all ${PZ_COUNT} puzzles of one size back to back. ${recs} record${recs===1?'':'s'} so far.`;
+    $('pzTotal').textContent=`Race any single puzzle against the clock. ${recAll} record${recAll===1?'':'s'} so far.`;
     $('resetPz').textContent='Reset run records';$('pzIntro').hidden=true;
     return;
   }
@@ -1117,6 +1119,19 @@ function renderPzSizes(){
 }
 function renderPzList(k){
   const ps=puzzlesFor(k);let solved=0;
+  if(speedOn){
+    let recs=0;
+    $('pzList').innerHTML=ps.map((p,i)=>{
+      const rb=srBestOf({kind:'puzzle',target:k,i});if(rb)recs++;
+      return `<button class="lvl pzc${rb?' done':''}" data-i="${i}" aria-label="Speedrun puzzle ${i+1}, par ${p.par}. ${rb?'Record '+fmtMs(rb.ms):'No record yet'}">${miniHTML(p.start,k)}<span class="bs rec">#${i+1} · par ${p.par.toLocaleString()}</span><span class="bs${rb?' rec':''}">${rb?'Record '+fmtMs(rb.ms):'No record yet'}</span></button>`;
+    }).join('');
+    $('pzTitle').textContent=`${k} disks`;
+    $('pzSub').textContent=`Speedrun · ${recs}/${ps.length} records`;
+    $('pzFoot').textContent='Fastest time wins. The clock starts on your first move.';
+    return;
+  }
+  {$('pzFoot').textContent='★★★ par · ★★ within 1.5× par · ★ solved';
+  }
   $('pzList').innerHTML=ps.map((p,i)=>{
     const b=pzBest(k,i),st=pzStars(p,b);if(b)solved++;
     return `<button class="lvl pzc${b?' done':''}" data-i="${i}" aria-label="Puzzle ${i+1}, par ${p.par}. ${b?'Best '+b.moves+' moves':'Not solved yet'}">${miniHTML(p.start,k)}<span class="bs rec">#${i+1} · par ${p.par.toLocaleString()}</span><span class="st">${'<b>★</b>'.repeat(st)}${'★'.repeat(3-st)}</span><span class="bs">${b?`${b.moves.toLocaleString()} in ${fmtMs(b.ms)}`:'Not solved yet'}</span></button>`;
@@ -1138,8 +1153,8 @@ function startPuzzle(k,i){
   say(`Puzzle #${i+1}: stack every disk on the Goal rod. Par ${p.par.toLocaleString()}.`);
   boardEl.focus({preventScroll:true});
 }
-$('pzSizes').addEventListener('click',e=>{const b=e.target.closest('.lvl');if(!b)return;if(speedOn)startRun({kind:'puzzle',target:+b.dataset.n});else showPzList(+b.dataset.n)});
-$('pzList').addEventListener('click',e=>{const b=e.target.closest('.lvl');if(b)startPuzzle(pzView,+b.dataset.i)});
+$('pzSizes').addEventListener('click',e=>{const b=e.target.closest('.lvl');if(b)showPzList(+b.dataset.n)});
+$('pzList').addEventListener('click',e=>{const b=e.target.closest('.lvl');if(!b)return;if(speedOn)startRun({kind:'puzzle',target:pzView,i:+b.dataset.i});else startPuzzle(pzView,+b.dataset.i)});
 $('pzBack').onclick=showPzSizes;
 let mode='levels',speedOn=false;
 try{speedOn=localStorage.getItem('hanoi-speedOn')==='1'}catch(e){}
@@ -1159,7 +1174,7 @@ function setMode(m){
   $('viewLevels').hidden=!(m==='levels'&&!speedOn);$('viewSpeed').hidden=!(m==='levels'&&speedOn);$('viewPuzzle').hidden=m!=='puzzle';$('viewVariant').hidden=m!=='variant';
   $('startSub').textContent=speedOn?{levels:'Race through every level up to your goal.',puzzle:'Race through all the puzzles of one size.',variant:'Race through a variant, level after level.'}[m]
     :{levels:'Pick a level. Fewer moves earn more stars.',puzzle:'Untangle scrambled towers in as few moves as you can.',variant:'Same tower, one extra rule — each one harder than classic.'}[m];
-  if(m==='puzzle'){if(speedOn||pzView===null)showPzSizes();else renderPzList(pzView)}
+  if(m==='puzzle'){if(pzView===null)showPzSizes();else renderPzList(pzView)}
   if(m==='variant'){if(vrView===null)showVrRules();else renderVrList(vrView)}
 }
 function setSpeed(on){
@@ -1177,15 +1192,15 @@ function showStart(toMode){
   rulesEl.classList.remove('show');
   $('win').classList.remove('show');
   const next=renderLevels();renderTargets();renderDailyBar();
-  if(wasRun){speedOn=true;if(wasRun.kind==='puzzle')pzView=null;if(wasRun.kind==='variant')vrView=wasRun.rule}
+  if(wasRun){speedOn=true;if(wasRun.kind==='puzzle')pzView=wasRun.target;if(wasRun.kind==='variant')vrView=wasRun.rule}
   else if(wasPz||wasVr)speedOn=false;
   if(speedOn)renderTargets();
-  if(wasPz)showPzList(wasPz.n);
+  if(wasPz)showPzList(wasPz.n);else if(wasRun&&wasRun.kind==='puzzle')showPzList(wasRun.target);
   if(wasVr||(wasRun&&wasRun.kind==='variant'))showVrList(wasVr?wasVr.rule:wasRun.rule);else if(vrView!==null)renderVrList(vrView);else renderVrRules();
   setMode(typeof toMode==='string'?toMode:wasRun?wasRun.kind:wasPz?'puzzle':wasVr?'variant':mode);
   startEl.classList.add('show');
   const grid=startGrid();
-  const f=wasRun?grid.querySelector(`[data-n="${wasRun.target}"]`):mode==='variant'?grid.querySelector(wasVr?`[data-n="${wasVr.n<VMAX?wasVr.n+1:wasVr.n}"]`:'button'):mode==='puzzle'?grid.querySelector(wasPz?`[data-i="${wasPz.i}"]`:'.lvl'):grid.querySelector(`[data-n="${speedOn?Math.min(MAXN,(next??MAXN)):(won&&n<MAXN?n+1:next??n)}"]`);
+  const f=wasRun?grid.querySelector(wasRun.kind==='puzzle'?`[data-i="${wasRun.i}"]`:`[data-n="${wasRun.target}"]`):mode==='variant'?grid.querySelector(wasVr?`[data-n="${wasVr.n<VMAX?wasVr.n+1:wasVr.n}"]`:'button'):mode==='puzzle'?grid.querySelector(wasPz?`[data-i="${wasPz.i}"]`:'.lvl'):grid.querySelector(`[data-n="${speedOn?Math.min(MAXN,(next??MAXN)):(won&&n<MAXN?n+1:next??n)}"]`);
   if(f&&matchMedia('(hover:hover)').matches)f.focus({preventScroll:true});
   syncHash();
 }
@@ -1219,7 +1234,7 @@ let armP=null;
 $('resetPz').onclick=()=>{
   const btn=$('resetPz');
   if(!btn.classList.contains('arm')){btn.classList.add('arm');btn.textContent=speedOn?'Tap again to erase puzzle run records':'Tap again to erase puzzle scores';clearTimeout(armP);armP=setTimeout(()=>{btn.classList.remove('arm');renderPzSizes()},3000);return}
-  for(let k=MINN;k<=MAXN;k++){if(speedOn){try{localStorage.removeItem(srKeyOf({kind:'puzzle',target:k}))}catch(e){}}else for(let i=0;i<PZ_COUNT;i++){try{localStorage.removeItem(pzKey(k,i))}catch(e){}}}
+  for(let k=MINN;k<=MAXN;k++){if(speedOn){for(let i=0;i<PZ_COUNT;i++){try{localStorage.removeItem(srKeyOf({kind:'puzzle',target:k,i}))}catch(e){}}}else for(let i=0;i<PZ_COUNT;i++){try{localStorage.removeItem(pzKey(k,i))}catch(e){}}}
   clearTimeout(armP);btn.classList.remove('arm');
   renderPzSizes();
 };
