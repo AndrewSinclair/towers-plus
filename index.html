@@ -171,6 +171,29 @@ kbd{font:700 13px Nunito,sans-serif;border:1px solid var(--line);border-bottom-w
 .plus{color:var(--acc)}
 .tagline{display:none;margin:2px 0 0;font-size:13px;font-weight:700;color:var(--acc)}
 @media (min-height:760px){.tagline{display:block}}
+.startHead{flex-wrap:wrap;row-gap:0}.startHead .titleBox{flex:1}
+.startHead .dailyBar{order:3;flex:1 1 100%}
+#dMini{display:block;flex:none;width:96px}
+@media (max-height:759px){#startSub{display:none}}
+@media (max-height:700px) and (orientation:portrait){.levels{gap:6px}.lvl{gap:0}.lvl .num{font-size:24px}.lvl .st{font-size:14px}.lvl .bs{font-size:12px}}
+.dailyBar{flex:none;display:flex;align-items:center;gap:12px;width:100%;margin-top:clamp(8px,1.6vh,14px);padding:6px 14px;min-height:52px;border-radius:16px;text-align:left;background:var(--acc);border-color:var(--acc);color:#fff}
+.dailyBar svg{flex:none}
+.dTxt{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.2}
+.dTxt strong{font:800 17px/1.1 "Baloo 2",sans-serif}
+.dTxt small{font-size:13px;font-weight:600;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dDone{flex:none;font-size:12px;font-weight:800;background:#fff3;border-radius:99px;padding:2px 9px}
+.dGo{flex:none;font-size:26px;line-height:1}
+.dHead{display:flex;gap:14px;align-items:center;margin-bottom:12px}
+.dHead .mini{width:110px;max-width:110px;height:50px;margin:0}
+#dMini{width:110px}
+.dHead p{margin:0;color:var(--ink);font-size:15px;line-height:1.4}
+.dModes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.dMode{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:64px;border-radius:14px}
+.dMode strong{font-size:17px}
+.dMode small{font-size:13px;font-weight:600;opacity:.85}
+#dailySheet .card>button{margin-top:12px;width:100%}
+@media (orientation:landscape) and (max-height:560px){.startHead{flex-wrap:nowrap;align-items:center;column-gap:12px}.startHead .titleBox{flex:none}.startHead .dailyBar{order:0;flex:1 1 auto;width:auto;margin-top:0}.dailyBar{min-height:38px;padding:3px 12px;margin-top:6px}.dTxt{flex-direction:row;align-items:baseline;gap:10px}.dTxt strong{font-size:15px}
+  #dailySheet .card{padding:12px 16px}.dHead{margin-bottom:8px}.dMode{min-height:50px}#dailySheet .shNote{display:none}#dailySheet .card>button{margin-top:8px;min-height:36px}}
 /* modes */
 [hidden]{display:none!important}
 .modeRow{flex:none;display:flex;gap:8px;align-items:stretch;margin-top:clamp(8px,1.6vh,14px)}
@@ -279,13 +302,19 @@ body.vr .controls button{flex:1 1 28%}
 
   <section class="start show" id="start" aria-label="Choose a level">
   <div class="startIn">
-    <header>
-      <div>
+    <header class="startHead">
+      <div class="titleBox">
         <h1>Towers<span class="plus">+</span></h1>
         <p class="tagline">The Tower of Hanoi, plus puzzles, variants and speedruns</p>
         <p class="sub" id="startSub">Pick a level. Fewer moves earn more stars.</p>
       </div>
       <button id="rulesBtn2">Rules</button>
+      <button class="dailyBar" id="dailyBar" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 10h18M8 3v4M16 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="15.5" r="2" fill="currentColor"/></svg>
+        <span class="dTxt"><strong>Daily puzzle</strong><small id="dailyInfo"></small></span>
+        <span class="dDone" id="dailyDone" hidden>Done</span>
+        <span class="dGo" aria-hidden="true">›</span>
+      </button>
     </header>
     <div class="modeRow">
       <div class="tabs" role="tablist">
@@ -344,6 +373,17 @@ body.vr .controls button{flex:1 1 28%}
   </div>
 </section>
 
+<section class="rules sheet" id="dailySheet" aria-label="Daily puzzle"><div class="card">
+  <h2 id="dTitle">Daily puzzle</h2>
+  <div class="dHead"><span id="dMini"></span><p id="dDesc"></p></div>
+  <div class="dModes">
+    <button class="dMode pri" id="dMoves"><strong>Fewest moves</strong><small id="dMovesBest"></small></button>
+    <button class="dMode" id="dSpeed"><strong>Speedrun</strong><small id="dSpeedBest"></small></button>
+  </div>
+  <p class="shNote">A new puzzle every day at midnight, based on your device's date. Everyone gets the same puzzle on the same day.</p>
+  <button id="dClose">Close</button>
+</div></section>
+
 <section class="rules sheet" id="shareSheet" aria-label="Share your score"><div class="card">
   <h2>Share your score</h2>
   <p class="shPreview" id="shText"></p>
@@ -367,7 +407,7 @@ body.vr .controls button{flex:1 1 28%}
       <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> pick up or drop on a rod ·
       <kbd>←</kbd> <kbd>→</kbd> move cursor, <kbd>Space</kbd> pick up or drop ·
       <kbd>Esc</kbd> cancel · <kbd>U</kbd> or <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo ·
-      <kbd>R</kbd> restart · <kbd>+</kbd> <kbd>−</kbd> disks · <kbd>L</kbd> menu · <kbd>S</kbd> speedrun on/off (in the menu)</p>
+      <kbd>R</kbd> restart · <kbd>+</kbd> <kbd>−</kbd> disks · <kbd>L</kbd> menu · <kbd>S</kbd> speedrun on/off (in the menu) · <kbd>D</kbd> daily puzzle (in the menu)</p>
     <p class="keys"><strong style="color:var(--ink)">Watching a solution:</strong> <kbd>Space</kbd> play or pause · <kbd>←</kbd> <kbd>→</kbd> step · <kbd>Home</kbd> <kbd>End</kbd> jump · <kbd>+</kbd> <kbd>−</kbd> speed · <kbd>Esc</kbd> done</p>
     <button class="pri" id="rulesClose">Got it</button>
   </div></section>
@@ -449,8 +489,14 @@ function render(){
     $('lblMin').textContent='Par';$('lblTime').textContent='Time';$('lblBest').textContent='Your best';
     minEl.textContent=pz.par.toLocaleString();
     $('time').textContent=fmtMs(t0?(pzEnd||Date.now())-t0:0);
+    if(pz.daily){
+      const db=dailyBest(pz.daily.date,pz.daily.mode),sp=pz.daily.mode==='speed';
+      bestEl.textContent=db?(sp?fmtMs(db.ms):db.moves.toLocaleString()):'—';
+      if(db){const sm=document.createElement('small');sm.textContent=sp?db.moves.toLocaleString()+' mv':'in '+fmtMs(db.ms);bestEl.append(sm)}
+    }else{
     const pb=pzBest(pz.n,pz.i);bestEl.textContent=pb?pb.moves.toLocaleString():'—';
     if(pb){const sm=document.createElement('small');sm.textContent='in '+fmtMs(pb.ms);bestEl.append(sm)}
+    }
   }else if(vr){
     $('lblMin').textContent='Par';$('lblTime').textContent='Time';$('lblBest').textContent='Your best';
     minEl.textContent=vr.par.toLocaleString();
@@ -575,6 +621,7 @@ function runLevelDone(){
   $('harder').focus({preventScroll:true});
 }
 function puzzleDone(){
+  if(pz.daily)return dailyDone();
   won=true;pzEnd=Date.now();clearInterval(timer);
   const ms=pzEnd-t0,prev=pzBest(pz.n,pz.i);
   const isBest=!prev||moves<prev.moves||(moves===prev.moves&&ms<prev.ms);
@@ -781,19 +828,20 @@ const targetsEl=$('targets');
 // Hosted on its own site (GitHub Pages, Netlify, itch.io…), share that site's address instead.
 const ARTIFACT_URL='https://claude.ai/artifact/QVQrbJFBSRFRUwyuc8cSV8';
 const APP_URL=(()=>{try{if(window.top===window.self&&/^https?:$/.test(location.protocol))return location.origin+location.pathname}catch(e){}return ARTIFACT_URL})();
-let shareMsg='';
-function setShare(line,best){shareMsg=line+' '+(best?'Try and beat my high score!':'Think you can beat it?')}
+let shareMsg='',shareHash='';
+function setShare(line,best,hash){shareMsg=line+' '+(best?'Try and beat my high score!':'Think you can beat it?');shareHash=hash||''}
 function openShare(){
   if(!shareMsg)return;
-  $('shText').textContent=shareMsg+' '+APP_URL;
-  $('shX').href='https://x.com/intent/post?text='+encodeURIComponent(shareMsg)+'&url='+encodeURIComponent(APP_URL);
-  $('shFb').href='https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(APP_URL);
+  const url=APP_URL+shareHash;
+  $('shText').textContent=shareMsg+' '+url;
+  $('shX').href='https://x.com/intent/post?text='+encodeURIComponent(shareMsg)+'&url='+encodeURIComponent(url);
+  $('shFb').href='https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(url);
   const note=$('shNote');note.className='shNote';note.textContent="Facebook doesn't let sites fill in your post, so tapping it also copies your message. Paste it in.";
   $('shareSheet').classList.add('show');
   $('shClose').focus({preventScroll:true});
 }
 async function copyShare(){
-  const text=shareMsg+' '+APP_URL,note=$('shNote');
+  const text=shareMsg+' '+APP_URL+shareHash,note=$('shNote');
   try{await navigator.clipboard.writeText(text);note.className='shNote ok';note.textContent='Copied — paste it anywhere.';return true}
   catch(e){
     const range=document.createRange();range.selectNodeContents($('shText'));const sel=getSelection();sel.removeAllRanges();sel.addRange(range);
@@ -844,6 +892,119 @@ function renderVrList(rule){
 }
 function showVrRules(){vrView=null;$('vrRulesWrap').hidden=false;$('vrLevelsWrap').hidden=true;renderVrRules()}
 function showVrList(rule){vrView=rule;$('vrRulesWrap').hidden=true;$('vrLevelsWrap').hidden=false;renderVrList(rule)}
+/* ---- daily puzzle ---- */
+// distances from the standard start (reachability) and to the goal (par), over every position
+function fwdAll(rule,k){
+  const size=P3[k],dist=new Int32Array(size).fill(-1),q=new Int32Array(size);let h=0,tl=0;dist[0]=0;q[tl++]=0;const t=[0,0,0];
+  while(h<tl){const sc=q[h++];t[0]=t[1]=t[2]=0;let x=sc;for(let d=1;d<=k;d++){const p=x%3;x=(x-p)/3;if(!t[p])t[p]=d}
+    for(let a=0;a<3;a++){const d=t[a];if(!d)continue;for(let b=0;b<3;b++){if(b===a||!legalFor(rule,a,b,d,t[b]))continue;const ns=sc+(b-a)*P3[d-1];if(dist[ns]<0){dist[ns]=dist[sc]+1;q[tl++]=ns}}}}
+  return dist;
+}
+function revAll(rule,k){
+  const size=P3[k],goal=P3[k]-1,dist=new Int32Array(size).fill(-1),q=new Int32Array(size);let h=0,tl=0;dist[goal]=0;q[tl++]=goal;
+  const t1=[0,0,0],t2=[0,0,0];
+  while(h<tl){const sc=q[h++];t1[0]=t1[1]=t1[2]=t2[0]=t2[1]=t2[2]=0;let x=sc;
+    for(let d=1;d<=k;d++){const p=x%3;x=(x-p)/3;if(!t1[p])t1[p]=d;else if(!t2[p])t2[p]=d}
+    for(let b=0;b<3;b++){const d=t1[b];if(!d)continue;
+      for(let a=0;a<3;a++){if(a===b)continue;
+        if(t1[a]&&t1[a]<d)continue;
+        if(rule==='color'&&t1[a]&&triOf(t1[a])===triOf(d))continue;
+        if(!legalFor(rule,a,b,d,t2[b]))continue;
+        const ps=sc+(a-b)*P3[d-1];
+        if(dist[ps]<0){dist[ps]=dist[sc]+1;q[tl++]=ps}}}}
+  return dist;
+}
+// classic twice as likely; disk counts chosen so plenty of positions need 500–1,000 moves
+const DAILY_POOL=[['classic',10],['classic',10],['adjacent',7],['oneway',7],['color',9]];
+const DAILY_MIN=500,DAILY_MAX=1000,dailyCache={};
+const dateKey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const todayKey=()=>dateKey(new Date());
+function dateLabel(key){const [y,m,d]=key.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}
+function hashStr(str){let h=2166136261;for(const c of str){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
+const ruleLabel=rule=>rule==='classic'?'Classic':VR[rule].name;
+function dailyFor(date){
+  if(dailyCache[date])return dailyCache[date];
+  const r=rng(hashStr('towers+ daily '+date));
+  const [rule,k]=DAILY_POOL[Math.floor(r()*DAILY_POOL.length)];
+  const f=fwdAll(rule,k),rv=revAll(rule,k);
+  let code=-1;
+  for(let t=0;t<200000;t++){const c=Math.floor(r()*P3[k]);if(f[c]>=0&&rv[c]>=DAILY_MIN&&rv[c]<=DAILY_MAX){code=c;break}}
+  const start=[[],[],[]];let x=code;const pos=[0];for(let d=1;d<=k;d++){const p=x%3;x=(x-p)/3;pos.push(p)}
+  for(let d=k;d>=1;d--)start[pos[d]].push(d);
+  return dailyCache[date]={date,rule,n:k,start,par:rv[code]};
+}
+const dailyKey=(date,mode)=>`hanoi-daily-${date}-${mode}`;
+function dailyBest(date,mode){try{return JSON.parse(localStorage.getItem(dailyKey(date,mode)))}catch(e){return null}}
+const dailyBetter=(mode,a,b)=>!b||(mode==='speed'?(a.ms<b.ms||(a.ms===b.ms&&a.moves<b.moves)):(a.moves<b.moves||(a.moves===b.moves&&a.ms<b.ms)));
+const dailyResult=(mode,b)=>!b?'Not played yet':mode==='speed'?`Best ${fmtMs(b.ms)}`:`Best ${b.moves.toLocaleString()} moves`;
+let sheetDate=null;
+function renderDailyBar(){
+  const date=todayKey(),d=dailyFor(date);
+  $('dailyInfo').textContent=`${dateLabel(date)} · ${ruleLabel(d.rule)} · ${d.n} disks · par ${d.par.toLocaleString()}`;
+  $('dailyDone').hidden=!(dailyBest(date,'moves')||dailyBest(date,'speed'));
+}
+function openDaily(date){
+  date=date||todayKey();sheetDate=date;
+  const d=dailyFor(date);
+  $('dTitle').textContent=date===todayKey()?`Daily puzzle · ${dateLabel(date)}`:`Daily puzzle · ${dateLabel(date)}`;
+  $('dMini').innerHTML=miniHTML(d.start,d.n,46,' big');
+  $('dDesc').textContent=`${ruleLabel(d.rule)}, ${d.n} disks. Par is ${d.par.toLocaleString()} moves.`+(d.rule==='classic'?'':' '+VR[d.rule].rule);
+  $('dMovesBest').textContent=dailyResult('moves',dailyBest(date,'moves'));
+  $('dSpeedBest').textContent=dailyResult('speed',dailyBest(date,'speed'));
+  $('dailySheet').classList.add('show');
+  $('dMoves').focus({preventScroll:true});
+}
+function setHash(h){try{history.replaceState(null,'',h||location.pathname+location.search)}catch(e){try{if(h)location.hash=h}catch(e2){}}}
+function startDaily(date,mode){
+  stopSolve();clearInterval(timer);clearModes();
+  const d=dailyFor(date);
+  vr=d.rule==='classic'?null:{rule:d.rule,par:d.par};
+  pz={n:d.n,i:-1,start:d.start,par:d.par,daily:{date,mode,rule:d.rule}};
+  document.body.classList.add('pz');
+  $('levelsBtn').textContent='Menu';
+  $('dailySheet').classList.remove('show');
+  startEl.classList.remove('show');
+  n=d.n;newGame();
+  setHash(`#daily-${date}-${mode}`);
+  say(`Daily puzzle · ${dateLabel(date)} · ${mode==='speed'?'speedrun':'fewest moves'}. ${ruleLabel(d.rule)}, par ${d.par.toLocaleString()}.`+(d.rule==='classic'?'':' '+VR[d.rule].rule)+' The clock starts on your first move.');
+  boardEl.focus({preventScroll:true});
+}
+function dailyDone(){
+  won=true;pzEnd=Date.now();clearInterval(timer);
+  const {date,mode,rule}=pz.daily,ms=pzEnd-t0,cur={moves,ms},prev=dailyBest(date,mode);
+  const isBest=dailyBetter(mode,cur,prev);
+  if(isBest){try{localStorage.setItem(dailyKey(date,mode),JSON.stringify(cur))}catch(e){}}
+  $('winTitle').textContent=moves===pz.par?'Perfect — par!':'Daily puzzle solved!';
+  $('winText').textContent=`${dateLabel(date)} · ${mode==='speed'?'Speedrun':'Fewest moves'}: ${moves.toLocaleString()} moves (par ${pz.par.toLocaleString()}) in ${fmtMs(ms)}.`+(isBest?(prev?' New personal best.':''):` Your best: ${mode==='speed'?fmtMs(prev.ms):prev.moves.toLocaleString()+' moves'}.`);
+  setShare(mode==='speed'?`I speedran the Towers+ daily puzzle for ${dateLabel(date)} (${ruleLabel(rule)}) in ${fmtMs(ms)}.`:`I solved the Towers+ daily puzzle for ${dateLabel(date)} (${ruleLabel(rule)}) in ${moves.toLocaleString()} moves (par ${pz.par.toLocaleString()}).`,isBest,`#daily-${date}-${mode}`);
+  $('splits').hidden=true;
+  $('harder').style.display='';$('harder').textContent=mode==='speed'?'Now go for fewest moves':'Now speedrun it';
+  $('again').style.display='';$('again').classList.remove('solo');$('again').textContent='Retry';
+  $('toLevels').textContent='Menu';
+  render();
+  $('win').classList.add('show');
+  say('Solved!','good');
+  $('harder').focus({preventScroll:true});
+}
+$('dailyBar').onclick=()=>openDaily();
+$('dMoves').onclick=()=>startDaily(sheetDate||todayKey(),'moves');
+$('dSpeed').onclick=()=>startDaily(sheetDate||todayKey(),'speed');
+$('dClose').onclick=()=>$('dailySheet').classList.remove('show');
+$('dailySheet').addEventListener('pointerdown',e=>{if(e.target===$('dailySheet'))$('dailySheet').classList.remove('show')});
+// a shared link like #daily-2026-11-29-speed opens that day's puzzle in that mode
+function routeHash(){
+  const h=location.hash;
+  const m=h.match(/^#daily-(\d{4})-(\d{2})-(\d{2})-(moves|speed)$/);
+  if(m){
+    const dt=new Date(+m[1],+m[2]-1,+m[3]);
+    const date=isNaN(dt)?todayKey():dateKey(dt);
+    if(!(pz&&pz.daily&&pz.daily.date===date&&pz.daily.mode===m[4]&&!won))startDaily(date,m[4]);
+    return true;
+  }
+  if(h==='#daily'){openDaily();return true}
+  return false;
+}
+window.addEventListener('hashchange',routeHash);
 function clearModes(){run=null;pz=null;vr=null;document.body.classList.remove('sr','pz','vr');$('levelsBtn').textContent='Levels'}
 function startVariant(rule,k){
   stopSolve();clearInterval(timer);clearModes();
@@ -880,9 +1041,9 @@ function puzzlesFor(k){
   return pzCache[k]=out;
 }
 const pzStars=(p,b)=>!b?0:b.moves<=p.par?3:b.moves<=Math.ceil(p.par*1.5)?2:1;
-function miniHTML(start,k){
-  const h=Math.max(1,Math.min(5,Math.floor(26/k)-1));
-  return `<span class="mini" aria-hidden="true">${start.map(p=>`<i>${p.map(d=>`<b style="width:${25+75*d/k}%;height:${h}px"></b>`).join('')}</i>`).join('')}</span>`;
+function miniHTML(start,k,tall=26,cls=''){
+  const h=Math.max(1,Math.min(tall>26?7:5,Math.floor(tall/k)-1));
+  return `<span class="mini${cls}" aria-hidden="true">${start.map(p=>`<i>${p.map(d=>`<b style="width:${25+75*d/k}%;height:${h}px"></b>`).join('')}</i>`).join('')}</span>`;
 }
 function nextPuzzle(k,i){if(i+1<puzzlesFor(k).length)return{n:k,i:i+1};if(k<MAXN)return{n:k+1,i:0};return null}
 let pzView=null;
@@ -966,11 +1127,13 @@ function setSpeed(on){
 $('srToggle').onclick=()=>setSpeed(!speedOn);
 function showStart(toMode){
   stopSolve();clearInterval(timer);sel=null;
-  const wasRun=run&&runSpec(),wasPz=!run&&pz,wasVr=!run&&vr&&{rule:vr.rule,n};
+  const wasDaily=!run&&pz&&pz.daily;
+  const wasRun=run&&runSpec(),wasPz=!run&&!wasDaily&&pz,wasVr=!run&&!wasDaily&&vr&&{rule:vr.rule,n};
+  if(wasDaily)setHash('');
   if(run||pz||vr){clearModes();n=+nSel.value;newGame()}
   rulesEl.classList.remove('show');
   $('win').classList.remove('show');
-  const next=renderLevels();renderTargets();
+  const next=renderLevels();renderTargets();renderDailyBar();
   if(wasRun){speedOn=true;if(wasRun.kind==='puzzle')pzView=null;if(wasRun.kind==='variant')vrView=wasRun.rule}
   else if(wasPz||wasVr)speedOn=false;
   if(speedOn)renderTargets();
@@ -1054,10 +1217,12 @@ const act0=fn=>{fn()};
 document.addEventListener('keydown',e=>{
   if(e.target.tagName==='SELECT')return;
   const k=e.key;
+  if($('dailySheet').classList.contains('show')){if(k==='Escape'){e.preventDefault();$('dailySheet').classList.remove('show')}return}
   if($('shareSheet').classList.contains('show')){if(k==='Escape'){e.preventDefault();$('shareSheet').classList.remove('show')}return}
   if(startEl.classList.contains('show')&&!rulesEl.classList.contains('show')){
     if(k==='s'||k==='S'){e.preventDefault();setSpeed(!speedOn);return}
     if(k==='p'||k==='P'){e.preventDefault();setMode('puzzle');return}
+    if(k==='d'||k==='D'){e.preventDefault();openDaily();return}
     if((k==='Escape'||k==='Backspace')&&mode==='puzzle'&&pzView!==null){e.preventDefault();showPzSizes();const f=$('pzSizes').querySelector('.lvl');f&&f.focus();return}
     if((k==='Escape'||k==='Backspace')&&mode==='variant'&&vrView!==null){e.preventDefault();const was=vrView;showVrRules();const f=$('vrRules').querySelector(`[data-rule="${was}"]`);f&&f.focus();return}
     const grid=startGrid();
@@ -1078,6 +1243,7 @@ document.addEventListener('keydown',e=>{
   if(won){
     if(run){if((k==='Enter'||k===' '||k==='r'||k==='R')&&e.target.tagName!=='BUTTON')act(()=>startRun(runSpec()));return}
     if(vr){if(e.target.tagName==='BUTTON')return;if(k==='r'||k==='R')act(newGame);else if(k==='Enter'||k===' ')act(()=>n<VMAX?startVariant(vr.rule,n+1):newGame());return}
+    if(pz&&pz.daily){if(e.target.tagName==='BUTTON')return;const dd=pz.daily;if(k==='r'||k==='R')act(()=>startDaily(dd.date,dd.mode));else if(k==='Enter'||k===' ')act(()=>startDaily(dd.date,dd.mode==='speed'?'moves':'speed'));return}
     if(pz){if(e.target.tagName==='BUTTON')return;if(k==='r'||k==='R')act(newGame);else if(k==='Enter'||k===' '){const nx=nextPuzzle(pz.n,pz.i);act(()=>nx?startPuzzle(nx.n,nx.i):newGame())}return}
     if(k==='Enter'||k===' '){if(e.target.tagName!=='BUTTON')act(()=>n<16?setN(n+1):newGame())}
     else if(k==='r'||k==='R')act(newGame);
@@ -1109,7 +1275,7 @@ const restart=()=>run?startRun(runSpec()):newGame();
 $('reset').onclick=restart;
 $('solve').onclick=startSolve;
 $('again').onclick=newGame;
-$('harder').onclick=()=>{if(run)return startRun(runSpec());if(vr)return startVariant(vr.rule,n+1);if(pz){const nx=nextPuzzle(pz.n,pz.i);return nx&&startPuzzle(nx.n,nx.i)}setN(n+1)};
+$('harder').onclick=()=>{if(run)return startRun(runSpec());if(pz&&pz.daily)return startDaily(pz.daily.date,pz.daily.mode==='speed'?'moves':'speed');if(vr)return startVariant(vr.rule,n+1);if(pz){const nx=nextPuzzle(pz.n,pz.i);return nx&&startPuzzle(nx.n,nx.i)}setN(n+1)};
 $('toLevels').onclick=()=>showStart();
 $('levelsBtn').onclick=()=>showStart();
 $('rulesBtn2').onclick=()=>rulesEl.classList.add('show');
@@ -1119,6 +1285,8 @@ newGame();
 renderLevels();
 renderTargets();
 setMode('levels');
+renderDailyBar();
+routeHash();
 }
 </script>
 </body>

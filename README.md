@@ -4,6 +4,7 @@
 
 ## Modes
 
+- **Daily puzzle:** one scrambled position per calendar day (500–1,000 moves, sometimes with a variant rule), played for fewest moves or as a speedrun. Links like `#daily-2026-11-29-speed` open that day's puzzle in that mode.
 - **Levels:** 3 to 16 disks, with stars for solving in the fewest moves.
 - **Puzzles:** 9 scrambled starting positions per disk count, each with an exact par.
 - **Variants:** extra rules that make the classic game harder:
@@ -16,7 +17,7 @@ Also: an exact solver with a step-by-step solution player, shareable scores, and
 
 ## Keyboard
 
-`1` `2` `3` or `←` `→` + `Space` to move disks · `U` undo · `R` restart · `L` menu · `S` toggles speedrun in the menu.
+`1` `2` `3` or `←` `→` + `Space` to move disks · `U` undo · `R` restart · `L` menu · `S` toggles speedrun and `D` opens the daily puzzle in the menu.
 
 ## Play locally
 
