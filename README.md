@@ -15,6 +15,17 @@
 
 Also: an exact solver with a step-by-step solution player, shareable scores, and portrait and landscape layouts.
 
+## Links
+
+Every game has its own link, so you can send someone straight to it (add `-speed` for the speedrun version):
+
+| Link | Opens |
+|---|---|
+| `#level-7` / `#level-7-speed` | 7 disks / speedrun from 3 to 7 disks |
+| `#puzzle-5-3` / `#puzzle-5-speed` | 5-disk puzzle #3 / speedrun of all nine 5-disk puzzles |
+| `#neighbours-6`, `#oneway-6`, `#colours-6` (+ `-speed`) | that variant at 6 disks / speedrun from 3 to 6 disks |
+| `#daily-moves` / `#daily-speed` | today's daily puzzle |
+
 ## Keyboard
 
 `1` `2` `3` or `←` `→` + `Space` to move disks · `U` undo · `R` restart · `L` menu · `S` toggles speedrun and `D` opens the daily puzzle in the menu.

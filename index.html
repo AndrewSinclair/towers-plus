@@ -201,6 +201,13 @@ kbd{font:700 13px Nunito,sans-serif;border:1px solid var(--line);border-bottom-w
 .goalTag{margin-left:5px;padding:0 7px;border-radius:99px;background:#f3c623;color:#2a1d14;font-size:11px;font-weight:800;letter-spacing:.02em;vertical-align:1px}
 .peg.goal::after{content:"";position:absolute;left:4%;right:4%;bottom:0;height:45%;background:radial-gradient(ellipse at 50% 100%,#f3c62338,transparent 70%);pointer-events:none;z-index:0}
 .peg.goal.done::after{background:radial-gradient(ellipse at 50% 100%,#f3c62366,transparent 75%)}
+/* mouse hover: show which rod a click will hit — neutral when picking up, green for a legal drop, red dashed for an illegal one */
+@media (hover:hover) and (pointer:fine){
+  .peg:hover{outline:2px solid color-mix(in srgb,var(--ink) 35%,transparent);outline-offset:-2px;background:color-mix(in srgb,var(--ink) 6%,transparent)}
+  .holding .peg.target:hover{outline:3px solid var(--ok);outline-offset:-3px;background:color-mix(in srgb,var(--ok) 22%,transparent)}
+  .holding .peg:not(.target):not(.src):hover{outline:3px dashed var(--acc);outline-offset:-3px;background:color-mix(in srgb,var(--acc) 10%,transparent)}
+  .holding .peg.src:hover{outline:2px dashed color-mix(in srgb,var(--ink) 35%,transparent)}
+}
 /* modes */
 [hidden]{display:none!important}
 .modeRow{flex:none;display:flex;gap:8px;align-items:stretch;margin-top:clamp(8px,1.6vh,14px)}
@@ -460,6 +467,7 @@ function newGame(){
   else{pegs=[[],[],[]];for(let d=n;d>=1;d--)pegs[0].push(d)}
   sel=null;moves=0;history=[];won=false;t0=null;pzEnd=null;clearInterval(timer);
   $('win').classList.remove('show');
+  syncHash();
   say('Tap a rod to pick up its top disk, then tap where it goes.');
   render();
 }
@@ -470,9 +478,11 @@ function render(){
   const avail=(pegsEl.clientHeight||300)-56;
   const gap=n>10?1:3;
   const H=Math.max(6,Math.min(30,Math.floor(avail/n)-gap));
+  pegsEl.classList.toggle('holding',sel!==null);
   pegsEl.innerHTML=pegs.map((p,i)=>{
     const cls=['peg'];
     if(i===2){cls.push('goal');if(p.length===n)cls.push('done')}
+    if(sel===i)cls.push('src');
     if(vr&&(vr.rule==='oneway'||vr.rule==='adjacent'))cls.push('tipped');
     if(i===cursor&&boardEl.dataset.kb){cls.push('cursor');if(sel!==null&&i!==sel)cls.push(canMove(sel,i)?'ok':'no')}
     if(sel!==null&&i!==sel&&canMove(sel,i))cls.push('target');
@@ -593,6 +603,7 @@ function startRun(spec){
   startEl.classList.remove('show');
   $('win').classList.remove('show');
   loadStep();
+  syncHash();
   say(`Speedrun: ${runName(spec)}.`+(spec.kind==='puzzle'?' In each puzzle, get every disk onto the Goal rod on the right.':'')+(spec.kind==='variant'?' '+VR[spec.rule].rule:'')+' The clock starts on your first move.');
   render();
   boardEl.focus({preventScroll:true});
@@ -614,7 +625,7 @@ function runLevelDone(){
   if(isRec){try{localStorage.setItem(srKeyOf(run),JSON.stringify({ms:total,splits:run.splits}))}catch(e){}}
   $('winTitle').textContent=isRec?'New record!':'Run complete!';
   $('winText').textContent=`${runName(run)} in ${fmtMs(total)}.`+(prev?(isRec?` Beat your old record by ${fmtMs(prev.ms-total)}.`:` Record is ${fmtMs(prev.ms)} (${fmtMs(total-prev.ms)} slower).`):'');
-  setShare(`I speedran Towers+ (${runName(run)}) in ${fmtMs(total)}.`,isRec);
+  setShare(`I speedran Towers+ (${runName(run)}) in ${fmtMs(total)}.`,isRec,currentHash());
   const sp=$('splits');sp.hidden=false;
   sp.innerHTML=run.splits.map((ms,i)=>{
     const ps=prev&&prev.splits&&prev.splits[i];
@@ -638,7 +649,7 @@ function puzzleDone(){
   if(isBest){try{localStorage.setItem(pzKey(pz.n,pz.i),JSON.stringify({moves,ms}))}catch(e){}}
   $('winTitle').textContent=moves===pz.par?'Perfect — par!':'Puzzle solved!';
   $('winText').textContent=`${moves.toLocaleString()} moves (par ${pz.par.toLocaleString()}) in ${fmtMs(ms)}.`+(isBest?(prev?' New personal best.':''):` Your best is ${prev.moves.toLocaleString()} moves in ${fmtMs(prev.ms)}.`);
-  setShare(`I solved ${pz.n}-disk puzzle #${pz.i+1} in Towers+ in ${moves.toLocaleString()} moves (par ${pz.par.toLocaleString()}) and ${fmtMs(ms)}.`,isBest);
+  setShare(`I solved ${pz.n}-disk puzzle #${pz.i+1} in Towers+ in ${moves.toLocaleString()} moves (par ${pz.par.toLocaleString()}) and ${fmtMs(ms)}.`,isBest,currentHash());
   $('splits').hidden=true;
   const nx=nextPuzzle(pz.n,pz.i);
   $('harder').style.display=nx?'':'none';
@@ -657,7 +668,7 @@ function variantDone(){
   if(isBest){try{localStorage.setItem(vrKey(vr.rule,n),JSON.stringify({moves,secs}))}catch(e){}}
   $('winTitle').textContent=moves===vr.par?'Perfect — par!':'Solved!';
   $('winText').textContent=`${VR[vr.rule].name}: ${moves.toLocaleString()} moves (par ${vr.par.toLocaleString()}) in ${fmt(secs)}.`+(isBest?(prev?' New personal best.':''):` Your best is ${prev.moves.toLocaleString()}.`);
-  setShare(`I beat ${VR[vr.rule].name} with ${n} disks in Towers+ in ${moves.toLocaleString()} moves (par ${vr.par.toLocaleString()}) and ${fmt(secs)}.`,isBest);
+  setShare(`I beat ${VR[vr.rule].name} with ${n} disks in Towers+ in ${moves.toLocaleString()} moves (par ${vr.par.toLocaleString()}) and ${fmt(secs)}.`,isBest,currentHash());
   $('splits').hidden=true;
   const more=n<VMAX;
   $('harder').style.display=more?'':'none';$('harder').textContent=`Add a disk (${n+1})`;
@@ -679,7 +690,7 @@ function checkWin(){
   if(isBest)setBest({moves,secs});
   $('winTitle').textContent=moves===min?'Perfect solve!':'Solved!';
   $('winText').textContent=`${moves.toLocaleString()} moves in ${fmt(secs)}`+(moves===min?' — the fewest possible.':` — the fewest possible is ${min.toLocaleString()}.`)+(isBest?' New personal best.':'');
-  setShare(`I solved ${n} disks in Towers+ in ${moves.toLocaleString()} moves`+(moves===min?' (the fewest possible!)':'')+` and ${fmt(secs)}.`,isBest);
+  setShare(`I solved ${n} disks in Towers+ in ${moves.toLocaleString()} moves`+(moves===min?' (the fewest possible!)':'')+` and ${fmt(secs)}.`,isBest,currentHash());
   const more=n<16;
   $('harder').style.display=more?'':'none';
   $('harder').textContent=`Add a disk (${n+1})`;
@@ -964,7 +975,7 @@ function openDaily(date){
   $('dailySheet').classList.add('show');
   $('dMoves').focus({preventScroll:true});
 }
-function setHash(h){try{history.replaceState(null,'',h||location.pathname+location.search)}catch(e){try{if(h)location.hash=h}catch(e2){}}}
+function setHash(h){if((location.hash||'')===(h||''))return;try{history.replaceState(null,'',location.href.split('#')[0]+(h||''))}catch(e){try{location.hash=h||''}catch(e2){}}}
 function startDaily(date,mode){
   stopSolve();clearInterval(timer);clearModes();
   const d=dailyFor(date);
@@ -1004,8 +1015,29 @@ $('dailySheet').addEventListener('pointerdown',e=>{if(e.target===$('dailySheet')
 // a shared link like #daily-speed opens TODAY's puzzle (by the player's own clock) in that mode.
 // The link never carries a date, so it can't be used to open a future day's puzzle.
 // Older links that still contain a date are accepted, but the date in them is ignored.
+/* ---- links: every game has a #name, e.g. #level-7, #puzzle-5-3, #colours-5-speed ---- */
+const RULE_SLUG={adjacent:'neighbours',oneway:'oneway',color:'colours'};
+const SLUG_RULE={neighbours:'adjacent',neighbors:'adjacent',adjacent:'adjacent',oneway:'oneway',colours:'color',colors:'color',color:'color'};
+function currentHash(){
+  if(run)return run.kind==='levels'?`#level-${run.target}-speed`:run.kind==='puzzle'?`#puzzle-${run.target}-speed`:`#${RULE_SLUG[run.rule]}-${run.target}-speed`;
+  if(pz&&pz.daily)return `#daily-${pz.daily.mode}`;
+  if(pz)return `#puzzle-${pz.n}-${pz.i+1}`;
+  if(vr)return `#${RULE_SLUG[vr.rule]}-${n}`;
+  return `#level-${n}`;
+}
+let booted=false;
+function syncHash(){if(booted)setHash(startEl.classList.contains('show')?'':currentHash())}
 function routeHash(){
   const h=location.hash;
+  if(!h||h==='#')return false;
+  if(h===currentHash()&&!startEl.classList.contains('show')&&!won)return true;
+  const p=h.slice(1).toLowerCase().split('-'),num=v=>/^\d+$/.test(v||'')?+v:NaN,speed=p[p.length-1]==='speed';
+  $('dailySheet').classList.remove('show');$('shareSheet').classList.remove('show');rulesEl.classList.remove('show');
+  if(p[0]==='level'){const k=num(p[1]);if(k>=MINN&&k<=MAXN){speed?startRun({kind:'levels',target:k}):chooseLevel(k);return true}}
+  if(p[0]==='puzzle'){const k=num(p[1]);if(k>=MINN&&k<=MAXN){
+    if(speed){startRun({kind:'puzzle',target:k});return true}
+    const i=num(p[2]);if(i>=1&&i<=PZ_COUNT){startPuzzle(k,i-1);return true}}}
+  if(SLUG_RULE[p[0]]){const rule=SLUG_RULE[p[0]],k=num(p[1]);if(k>=VMIN&&k<=VMAX){speed?startRun({kind:'variant',rule,target:k}):startVariant(rule,k);return true}}
   const m=h.match(/^#daily(?:-\d{4}-\d{2}-\d{2})?-(moves|speed)$/);
   if(m){
     const date=todayKey();
@@ -1140,7 +1172,6 @@ function showStart(toMode){
   stopSolve();clearInterval(timer);sel=null;
   const wasDaily=!run&&pz&&pz.daily;
   const wasRun=run&&runSpec(),wasPz=!run&&!wasDaily&&pz,wasVr=!run&&!wasDaily&&vr&&{rule:vr.rule,n};
-  if(wasDaily)setHash('');
   if(run||pz||vr){clearModes();n=+nSel.value;newGame()}
   rulesEl.classList.remove('show');
   $('win').classList.remove('show');
@@ -1155,6 +1186,7 @@ function showStart(toMode){
   const grid=startGrid();
   const f=wasRun?grid.querySelector(`[data-n="${wasRun.target}"]`):mode==='variant'?grid.querySelector(wasVr?`[data-n="${wasVr.n<VMAX?wasVr.n+1:wasVr.n}"]`:'button'):mode==='puzzle'?grid.querySelector(wasPz?`[data-i="${wasPz.i}"]`:'.lvl'):grid.querySelector(`[data-n="${speedOn?Math.min(MAXN,(next??MAXN)):(won&&n<MAXN?n+1:next??n)}"]`);
   if(f&&matchMedia('(hover:hover)').matches)f.focus({preventScroll:true});
+  syncHash();
 }
 function startGrid(){return mode==='levels'&&speedOn?targetsEl:mode==='puzzle'?(pzView===null?$('pzSizes'):$('pzList')):mode==='variant'?(vrView===null?$('vrRules'):$('vrList')):levelsEl}
 function chooseLevel(k){
@@ -1301,6 +1333,7 @@ renderLevels();
 renderTargets();
 setMode('levels');
 renderDailyBar();
+booted=true;
 routeHash();
 }
 </script>
