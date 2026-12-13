@@ -1135,7 +1135,9 @@ function rng(seed){return()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>
 function parOf(pos,k){let total=0,target=2;for(let d=k;d>=1;d--){if(pos[d]!==target){total+=2**(d-1);target=3-pos[d]-target}}return total}
 // which rules the Puzzles tab offers, and the disk counts for each
 const PZ_RULES=['classic','adjacent','oneway','color'],PZ_CHIP={classic:'Classic',adjacent:'Neighbours',oneway:'One-way',color:'Colours'};
-const pzMinN=rule=>rule==='classic'?MINN:VMIN,pzMaxN=rule=>rule==='classic'?MAXN:VMAX;
+// variant puzzles stay at or under PZ_PAR_MAX moves, so each rule stops at the largest size that still allows that
+const PZ_PAR_MAX=500,PZ_VMAX={adjacent:6,oneway:7,color:9};
+const pzMinN=rule=>rule==='classic'?MINN:VMIN,pzMaxN=rule=>rule==='classic'?MAXN:PZ_VMAX[rule];
 let pzRule='classic';
 try{const s=localStorage.getItem('hanoi-pzRule');if(PZ_RULES.includes(s))pzRule=s}catch(e){}
 function puzzlesFor(k,rule='classic'){
@@ -1159,7 +1161,7 @@ function variantPuzzlesFor(rule,k){
   const f=fwdAll(rule,k),rv=revAll(rule,k);
   let mx=0;for(let c=1;c<f.length;c++)if(f[c]>=0&&rv[c]>mx)mx=rv[c];
   const minPar=Math.max(2,Math.floor(mx*0.35)),cand=[];
-  for(let c=1;c<f.length;c++)if(f[c]>=0&&rv[c]>=minPar)cand.push(c);
+  for(let c=1;c<f.length;c++)if(f[c]>=0&&rv[c]>=minPar&&rv[c]<=PZ_PAR_MAX)cand.push(c);
   const r=rng(hashStr('towers+ puzzles '+rule+' '+k));
   for(let j=cand.length-1;j>0;j--){const m=Math.floor(r()*(j+1));[cand[j],cand[m]]=[cand[m],cand[j]]}
   const out=cand.slice(0,PZ_COUNT).map(code=>{
