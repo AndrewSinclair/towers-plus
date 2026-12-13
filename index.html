@@ -225,9 +225,13 @@ kbd{font:700 13px Nunito,sans-serif;border:1px solid var(--line);border-bottom-w
 .srToggle[aria-pressed=true] .sw{background:var(--acc)}
 .srToggle[aria-pressed=true] .sw::after{transform:translateX(14px)}
 @media(max-width:420px){.srToggle{flex-direction:column;justify-content:center;gap:3px;padding:4px 8px;font-size:12px}.srToggle .sw{width:30px;height:18px}.srToggle .sw::after{width:14px;height:14px}.srToggle[aria-pressed=true] .sw::after{transform:translateX(12px)}}
-.tabs{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;margin-top:clamp(8px,1.6vh,14px);background:var(--line);border-radius:14px}
+.tabs{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;margin-top:clamp(8px,1.6vh,14px);background:var(--line);border-radius:14px}
 .tab{border:0;background:none;min-height:40px;border-radius:10px;color:var(--mute);padding:0 4px;font-size:15px}
 .tab.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px #0002}
+@media(max-width:480px){.tab{font-size:13px;padding:0 2px;line-height:1.1}}
+body.bm #solve,body.bm #undo,body.bm .size{display:none}
+body.bm .controls button{flex:1 1 40%}
+.peg.hint{outline:3px solid var(--ok);outline-offset:-3px}
 .view{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
 .srIntro{flex:none;margin:10px 0 0;font-size:14px;color:var(--mute);line-height:1.4}
 .lvl .bs.rec{color:var(--ink)}
@@ -251,6 +255,7 @@ body.vr .controls button{flex:1 1 28%}
 .pzRules::-webkit-scrollbar{display:none}
 .pzRules button{flex:1 0 auto;min-height:34px;padding:0 10px;border-radius:99px;font-size:14px;white-space:nowrap;color:var(--mute)}
 .pzRules button[aria-checked=true]{border-color:var(--acc);color:var(--ink);background:color-mix(in srgb,var(--acc) 14%,var(--panel))}
+@media(max-width:400px){.pzRules{gap:4px}.pzRules button{font-size:13px;padding:0 7px}}
 @media (orientation:landscape) and (max-height:560px){.pzRules{margin-top:6px}.pzRules button{min-height:30px}}
 .pzHead{flex:none;display:flex;align-items:center;gap:12px;margin-top:10px}
 .pzHead button{min-height:40px;padding:0 12px;font-size:15px}
@@ -275,7 +280,7 @@ body.vr .controls button{flex:1 1 28%}
   </header>
 
   <div class="stats">
-    <div class="stat"><b id="moves">0</b><span>Moves</span></div>
+    <div class="stat"><b id="moves">0</b><span id="lblMoves">Moves</span></div>
     <div class="stat"><b id="min">7</b><span id="lblMin">Min moves</span></div>
     <div class="stat"><b id="time">0:00</b><span id="lblTime">Time</span></div>
     <div class="stat"><b id="best">—</b><span id="lblBest">Your best</span></div>
@@ -347,6 +352,7 @@ body.vr .controls button{flex:1 1 28%}
         <button class="tab on" role="tab" data-mode="levels" aria-selected="true">Levels</button>
         <button class="tab" role="tab" data-mode="puzzle" aria-selected="false">Puzzles</button>
         <button class="tab" role="tab" data-mode="variant" aria-selected="false">Variants</button>
+        <button class="tab" role="tab" data-mode="best" aria-selected="false">Best move</button>
       </div>
       <button class="srToggle" id="srToggle" aria-pressed="false"><span class="sw" aria-hidden="true"></span>Speedrun</button>
     </div>
@@ -380,6 +386,15 @@ body.vr .controls button{flex:1 1 28%}
         <div class="pzHead"><button id="pzBack">‹ Sizes</button><strong id="pzTitle">4 disks</strong><span id="pzSub"></span></div>
         <div class="levels" id="pzList"></div>
         <div class="startFoot"><span id="pzFoot">★★★ par · ★★ within 1.5× par · ★ solved</span></div>
+      </div>
+    </div>
+    <div class="view" id="viewBest" hidden>
+      <div class="pzRules" id="bmRules" role="radiogroup" aria-label="Best move rules"></div>
+      <p class="srIntro" id="bmIntro"></p>
+      <div class="levels" id="bmSizes"></div>
+      <div class="startFoot">
+        <span id="bmTotal"></span>
+        <button class="link" id="resetBm">Reset best moves</button>
       </div>
     </div>
     <div class="view" id="viewVariant" hidden>
@@ -430,11 +445,12 @@ body.vr .controls button{flex:1 1 28%}
       <li>Never place a bigger disk on top of a smaller one.</li>
       <li>Solve it by stacking every disk on the right-hand rod.</li>
     </ul>
+    <p class="keys"><strong style="color:var(--ink)">Best move:</strong> you get 10 positions in a row. For each one, make the single best move towards stacking everything on the Goal rod. Your score is your time plus 5 seconds for every wrong move.</p>
     <p class="keys"><strong style="color:var(--ink)">Keyboard:</strong>
       <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> pick up or drop on a rod ·
       <kbd>←</kbd> <kbd>→</kbd> move cursor, <kbd>Space</kbd> pick up or drop ·
       <kbd>Esc</kbd> cancel · <kbd>U</kbd> or <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo ·
-      <kbd>R</kbd> restart · <kbd>+</kbd> <kbd>−</kbd> disks · <kbd>L</kbd> menu · <kbd>S</kbd> speedrun on/off (in the menu) · <kbd>D</kbd> daily puzzle (in the menu)</p>
+      <kbd>R</kbd> restart · <kbd>+</kbd> <kbd>−</kbd> disks · <kbd>L</kbd> menu · <kbd>S</kbd> speedrun on/off (in the menu) · <kbd>D</kbd> daily puzzle · <kbd>B</kbd> best move (in the menu)</p>
     <p class="keys"><strong style="color:var(--ink)">Watching a solution:</strong> <kbd>Space</kbd> play or pause · <kbd>←</kbd> <kbd>→</kbd> step · <kbd>Home</kbd> <kbd>End</kbd> jump · <kbd>+</kbd> <kbd>−</kbd> speed · <kbd>Esc</kbd> done</p>
     <div class="themeRow"><span>Appearance</span><button id="themeBtn"></button></div>
     <button class="pri" id="rulesClose">Got it</button>
@@ -456,7 +472,7 @@ const diskColor=d=>{
 };
 const $=id=>document.getElementById(id);
 const pegsEl=$('pegs'),boardEl=$('board'),msgEl=$('msg'),nSel=$('n');
-let run=null,pz=null,vr=null,pzEnd=null,n=3,pegs,sel=null,cursor=0,moves=0,history=[],t0=null,timer=null,solving=null,won=false,drag=null;
+let run=null,pz=null,vr=null,bm=null,pzEnd=null,n=3,pegs,sel=null,cursor=0,moves=0,history=[],t0=null,timer=null,solving=null,won=false,drag=null;
 
 for(let i=3;i<=16;i++)nSel.insertAdjacentHTML('beforeend',`<option value="${i}">${i} disks</option>`);
 try{const s=+localStorage.getItem('hanoi-n');if(s>=3&&s<=16)n=s}catch(e){}
@@ -511,10 +527,17 @@ function render(){
     }).join('');
     return `<div class="${cls.join(' ')}" data-i="${i}" role="button" aria-label="Rod ${i+1}${i===2?' (goal)':''}, ${p.length} disks"><span class="tag">${i+1}${i===2?'<b class="goalTag">Goal</b>':''}</span>${vr&&vr.rule==='oneway'?`<span class="vtip">→ ${(i+1)%3+1}</span>`:vr&&vr.rule==='adjacent'?`<span class="vtip">${i===1?'↔ 1, 3':'↔ 2'}</span>`:''}${disks}</div>`;
   }).join('');
-  $('gameSub').textContent=pz?'Goal: stack every disk on the Goal rod.':'Goal: move the stack to the Goal rod.';
+  $('gameSub').textContent=bm?'Make the best move towards the Goal rod.':pz?'Goal: stack every disk on the Goal rod.':'Goal: move the stack to the Goal rod.';
   $('moves').textContent=moves.toLocaleString();
   const minEl=$('min'),bestEl=$('best');
-  if(run){
+  $('lblMoves').textContent='Moves';
+  if(bm){
+    $('lblMoves').textContent='Mistakes';$('lblMin').textContent='Position';$('lblTime').textContent='Time';$('lblBest').textContent='Your best';
+    $('moves').textContent=bm.mistakes;
+    minEl.textContent=Math.min(bm.idx+1,BM_COUNT);const sm0=document.createElement('small');sm0.textContent='of '+BM_COUNT;minEl.append(sm0);
+    $('time').textContent=fmtMs(bmMs());
+    const b=bmBest(bm.rule,n);bestEl.textContent=b?fmtMs(b.score):'—';
+  }else if(run){
     const st=run.steps[run.k];
     $('lblMin').textContent=run.kind==='puzzle'?'Par':'Level';$('lblTime').textContent='Run time';$('lblBest').textContent='Record';
     if(run.kind==='puzzle')minEl.textContent=pz.par.toLocaleString();else{minEl.textContent=n;const sm0=document.createElement('small');sm0.textContent='of '+run.target;minEl.append(sm0)}
@@ -562,7 +585,7 @@ function whyNot(a,b){
 function canMove(a,b){return whyNot(a,b)===''}
 /* ---- secret tutor (Three colours, fewest moves): flags moves that leave the optimal path ---- */
 let tutorOn=false,tutorUsed=false;const tutorDist={};
-const tutorActive=()=>tutorOn&&vr&&vr.rule==='color'&&!run&&!pz;
+const tutorActive=()=>tutorOn&&vr&&vr.rule==='color'&&!run&&!pz&&!bm;
 function tutorTable(){const key='color'+n;return tutorDist[key]||(tutorDist[key]=revAll('color',n))}
 const togo=()=>tutorTable()[codeOf(pegs)];
 function tutorBadge(flash){
@@ -575,7 +598,7 @@ function tutorBadge(flash){
   if(flash){el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')}
 }
 function toggleTutor(){
-  if(!(vr&&vr.rule==='color'&&!run&&!pz))return;
+  if(!(vr&&vr.rule==='color'&&!run&&!pz&&!bm))return;
   tutorOn=!tutorOn;if(tutorOn)tutorUsed=true;
   say(tutorOn?'Tutor mode on: you will be told whenever a move leaves the optimal path. Scores aren\'t saved.':'Tutor mode off.','good');
   tutorBadge(true);
@@ -593,7 +616,7 @@ function doMove(a,b,record=true){
 }
 
 function select(i){
-  if(won||solving)return;
+  if(won||solving||(bm&&bm.lock))return;
   if(sel===null){
     if(!pegs[i].length){reject(i,'That rod is empty — pick one with a disk.');return}
     sel=i;say(`Picked up disk ${pegs[i][pegs[i].length-1]}. Choose a rod to drop it on.`);render();return;
@@ -601,6 +624,7 @@ function select(i){
   if(i===sel){sel=null;say('Put it back.');render();return}
   const top=pegs[sel][pegs[sel].length-1],dst=pegs[i][pegs[i].length-1];
   const why=whyNot(sel,i);if(why){reject(i,why);return}
+  if(bm){const a=sel;sel=null;bmAnswer(a,i);return}
   const before=tutorActive()?togo():0;
   doMove(sel,i);sel=null;say('');render();
   if(tutorActive()){const after=togo(),cost=after-(before-1);
@@ -744,7 +768,7 @@ function checkWin(){
 }
 
 function undo(){
-  if(!history.length||won||solving)return;
+  if(bm||!history.length||won||solving)return;
   const [a,b]=history.pop(),d=pegs[b][pegs[b].length-1];
   const was=pegsEl.querySelector(`.disk[data-d="${d}"]`),from=was&&was.getBoundingClientRect();
   pegs[a].push(pegs[b].pop());sel=null;
@@ -818,7 +842,7 @@ function parFor(rule,k){const key=rule+k;if(parCache[key]===undefined)parCache[k
 const SPEEDS=[1,2,4],SPEED_NAMES=['Slow','Medium','Fast'];
 const PLAY_ICON='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 4v16l13-8z" fill="currentColor"/></svg>',PAUSE_ICON='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor"/></svg>';
 function startSolve(){
-  if(won||run||pz||solving)return;
+  if(won||run||pz||bm||solving)return;
   sel=null;
   const steps=vr?(bfs(vr.rule,n,codeOf(pegs),true)||[]):solveFrom();
   if(!steps.length)return;
@@ -1081,6 +1105,7 @@ const RULE_SLUG={adjacent:'neighbours',oneway:'oneway',color:'colours'};
 const SLUG_RULE={neighbours:'adjacent',neighbors:'adjacent',adjacent:'adjacent',oneway:'oneway',colours:'color',colors:'color',color:'color'};
 const slugPart=rule=>rule&&rule!=='classic'?RULE_SLUG[rule]+'-':'';
 function currentHash(){
+  if(bm)return `#best-${slugPart(bm.rule)}${bm.n}`;
   if(run)return run.kind==='levels'?`#level-${run.target}-speed`:run.kind==='puzzle'?`#puzzle-${slugPart(run.rule)}${run.target}-${run.i+1}-speed`:`#${RULE_SLUG[run.rule]}-${run.target}-speed`;
   if(pz&&pz.daily)return `#daily-${pz.daily.mode}`;
   if(pz)return `#puzzle-${slugPart(pz.rule)}${pz.n}-${pz.i+1}`;
@@ -1096,6 +1121,7 @@ function routeHash(){
   const p=h.slice(1).toLowerCase().split('-'),num=v=>/^\d+$/.test(v||'')?+v:NaN,speed=p[p.length-1]==='speed';
   $('dailySheet').classList.remove('show');$('shareSheet').classList.remove('show');rulesEl.classList.remove('show');
   if(p[0]==='level'){const k=num(p[1]);if(k>=MINN&&k<=MAXN){speed?startRun({kind:'levels',target:k}):chooseLevel(k);return true}}
+  if(p[0]==='best'){const rule=SLUG_RULE[p[1]]||'classic';if(rule!=='classic')p.splice(1,1);const k=num(p[1]);if(k>=BM_MINN&&k<=BM_MAXN){startBest(rule,k);return true}}
   if(p[0]==='puzzle'){const rule=SLUG_RULE[p[1]]||'classic';if(rule!=='classic')p.splice(1,1);
     const k=num(p[1]);if(k>=pzMinN(rule)&&k<=pzMaxN(rule)){
     const i=num(p[2]);
@@ -1112,7 +1138,7 @@ function routeHash(){
   return false;
 }
 window.addEventListener('hashchange',routeHash);
-function clearModes(){run=null;pz=null;vr=null;document.body.classList.remove('sr','pz','vr');$('levelsBtn').textContent='Levels'}
+function clearModes(){run=null;pz=null;vr=null;if(bm){clearTimeout(bm.wait);bm=null}document.body.classList.remove('sr','pz','vr','bm');$('levelsBtn').textContent='Levels'}
 function startVariant(rule,k){
   stopSolve();clearInterval(timer);clearModes();
   vr={rule,par:parFor(rule,k)};
@@ -1256,6 +1282,118 @@ function startPuzzle(k,i,rule='classic'){
 $('pzSizes').addEventListener('click',e=>{const b=e.target.closest('.lvl');if(b)showPzList(+b.dataset.n)});
 $('pzList').addEventListener('click',e=>{const b=e.target.closest('.lvl');if(!b)return;if(speedOn)startRun({kind:'puzzle',target:pzView,i:+b.dataset.i,rule:pzRule});else startPuzzle(pzView,+b.dataset.i,pzRule)});
 $('pzBack').onclick=showPzSizes;
+/* ---- best move: ten positions, find the best move in each; score = time + 5 s per mistake ---- */
+const BM_COUNT=10,BM_PENALTY=5000,BM_MINN=3,BM_MAXN=10,bmTables={};
+const bmKey=(rule,k)=>`hanoi-bm-${rule}-${k}`;
+function bmBest(rule,k){try{return JSON.parse(localStorage.getItem(bmKey(rule,k)))}catch(e){return null}}
+let bmRule='classic';
+try{const s=localStorage.getItem('hanoi-bmRule');if(PZ_RULES.includes(s))bmRule=s}catch(e){}
+function setBmRule(rule){if(!PZ_RULES.includes(rule))return;bmRule=rule;try{localStorage.setItem('hanoi-bmRule',rule)}catch(e){}}
+function bmTable(rule,k){const key=rule+k;return bmTables[key]||(bmTables[key]={rv:revAll(rule,k),f:rule==='classic'?null:fwdAll(rule,k)})}
+const pegsOf=(code,k)=>{const st=[[],[],[]],pos=[0];let x=code;for(let d=1;d<=k;d++){const p=x%3;x=(x-p)/3;pos.push(p)}for(let d=k;d>=1;d--)st[pos[d]].push(d);return st};
+const moveCode=(code,a,b,d)=>code+(b-a)*P3[d-1];
+// every legal move from a position, each marked best or not
+function bmOptions(rule,k,code){
+  const {rv}=bmTable(rule,k),st=pegsOf(code,k),out=[];
+  for(let a=0;a<3;a++){const d=st[a][st[a].length-1];if(!d)continue;
+    for(let b=0;b<3;b++){if(b===a||!legalFor(rule,a,b,d,st[b][st[b].length-1]||0))continue;
+      out.push({a,b,d,best:rv[moveCode(code,a,b,d)]===rv[code]-1})}}
+  return out;
+}
+// positions that are reachable, not nearly solved, not the plain starting stack, and have at least one wrong move
+function bmRound(rule,k){
+  const {rv,f}=bmTable(rule,k),minLeft=Math.max(3,k),picked=new Set();let guard=0;
+  while(picked.size<BM_COUNT&&guard++<100000){
+    const c=Math.floor(Math.random()*P3[k]);
+    if(c===0||picked.has(c)||(f&&f[c]<0)||rv[c]<minLeft)continue;
+    if(!bmOptions(rule,k,c).some(o=>!o.best))continue;
+    picked.add(c);
+  }
+  return [...picked];
+}
+const bmMs=()=>bm&&bm.t0?(bm.end||Date.now())-bm.t0:0;
+function startBest(rule,k){
+  stopSolve();clearInterval(timer);clearModes();
+  n=k;
+  bm={rule,n:k,codes:bmRound(rule,k),idx:0,mistakes:0,t0:Date.now(),end:null,lock:false,wait:null};
+  if(rule!=='classic')vr={rule,par:0};
+  document.body.classList.add('bm');
+  $('levelsBtn').textContent='Menu';
+  startEl.classList.remove('show');$('win').classList.remove('show');
+  sel=null;moves=0;history=[];won=false;t0=null;
+  bmShow();
+  timer=setInterval(()=>$('time').textContent=fmtMs(bmMs()),100);
+  syncHash();
+  say(`Position 1 of ${BM_COUNT}: make the best move. The clock is running.`+(rule==='classic'?'':' '+VR_SHORT[rule]));
+  boardEl.focus({preventScroll:true});
+}
+function bmShow(){
+  pegs=pegsOf(bm.codes[bm.idx],n);sel=null;bm.lock=false;
+  for(const el of pegsEl.querySelectorAll('.peg.hint'))el.classList.remove('hint');
+  render();
+}
+function bmAnswer(a,b){
+  const code=bm.codes[bm.idx],opts=bmOptions(bm.rule,n,code),pick=opts.find(o=>o.a===a&&o.b===b);
+  bm.lock=true;
+  if(pick&&pick.best){
+    const d=pick.d,was=pegsEl.querySelector(`.disk[data-d="${d}"]`),from=was&&was.getBoundingClientRect();
+    pegs[b].push(pegs[a].pop());render();if(from)flyDisk(d,from);
+    say(bm.idx+1<BM_COUNT?`Right! Position ${bm.idx+2} of ${BM_COUNT}.`:'Right!','good');
+    bm.wait=setTimeout(bmNext,450);
+  }else{
+    bm.mistakes++;
+    const right=opts.find(o=>o.best);
+    reject(b,`Not the best move (+5 s). The best was disk ${right.d} from rod ${right.a+1} to rod ${right.b+1}.`);
+    bm.wait=setTimeout(()=>{
+      const was=pegsEl.querySelector(`.disk[data-d="${right.d}"]`),from=was&&was.getBoundingClientRect();
+      pegs[right.b].push(pegs[right.a].pop());render();if(from)flyDisk(right.d,from);
+      const el=pegsEl.children[right.b];if(el)el.classList.add('hint');
+      bm.wait=setTimeout(bmNext,1400);
+    },500);
+  }
+}
+function bmNext(){
+  bm.idx++;
+  if(bm.idx<BM_COUNT){bmShow();return}
+  bmDone();
+}
+function bmDone(){
+  bm.end=Date.now();won=true;clearInterval(timer);bm.lock=false;
+  const ms=bm.end-bm.t0,score=ms+bm.mistakes*BM_PENALTY,prev=bmBest(bm.rule,n);
+  const isBest=!prev||score<prev.score;
+  if(isBest){try{localStorage.setItem(bmKey(bm.rule,n),JSON.stringify({score,ms,mistakes:bm.mistakes}))}catch(e){}}
+  const rn=bm.rule==='classic'?'':ruleLabel(bm.rule)+', ';
+  $('winTitle').textContent=bm.mistakes===0?'Flawless!':isBest&&prev?'New best!':'Round complete!';
+  $('winText').textContent=`${rn}${n} disks: ${fmtMs(ms)}`+(bm.mistakes?` + ${bm.mistakes} mistake${bm.mistakes>1?'s':''} × 5 s = ${fmtMs(score)}.`:', no mistakes.')+(prev?(isBest?` Beat your old best by ${fmtMs(prev.score-score)}.`:` Your best is ${fmtMs(prev.score)}.`):'');
+  setShare(`I found the best move ${BM_COUNT - bm.mistakes}/${BM_COUNT} times in Towers+ (${rn}${n} disks), scoring ${fmtMs(score)}.`,isBest,currentHash());
+  $('splits').hidden=true;
+  const more=n<BM_MAXN;
+  $('harder').style.display=more?'':'none';$('harder').textContent=`Next: ${n+1} disks`;
+  $('again').style.display='';$('again').classList.toggle('solo',!more);$('again').textContent='Play again';
+  $('toLevels').textContent='Best move menu';
+  render();
+  $('win').classList.add('show');
+  say('Round complete!','good');
+  $('again').focus({preventScroll:true});
+}
+function renderBmSizes(){
+  const rule=bmRule;
+  $('bmRules').innerHTML=PZ_RULES.map(rl=>`<button role="radio" aria-checked="${rl===rule}" data-rule="${rl}" aria-label="${ruleLabel(rl)}">${PZ_CHIP[rl]}</button>`).join('');
+  $('bmIntro').textContent=`Ten positions in a row. Make the single best move towards the Goal rod in each. Score: time + 5 s per mistake.`+(rule==='classic'?'':' '+VR_SHORT[rule]);
+  let played=0;const html=[];
+  for(let k=BM_MINN;k<=BM_MAXN;k++){
+    const b=bmBest(rule,k);if(b)played++;
+    html.push(`<button class="lvl${b?' done':''}" data-n="${k}" aria-label="${k} disks. ${b?'Best '+fmtMs(b.score):'Not played yet'}"><span class="num">${k}<small>disks</small></span><span class="bs${b?' rec':''}">${b?fmtMs(b.score):'—'}</span><span class="bs">${b?(b.mistakes?b.mistakes+' mistake'+(b.mistakes>1?'s':''):'flawless'):'not played'}</span></button>`);
+  }
+  $('bmSizes').innerHTML=html.join('');
+  $('bmTotal').textContent=`${played}/${BM_MAXN-BM_MINN+1} sizes played`;
+  $('resetBm').textContent='Reset best moves';$('resetBm').classList.remove('arm');
+}
+$('bmRules').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.rule===bmRule)return;setBmRule(b.dataset.rule);renderBmSizes()});
+$('bmSizes').addEventListener('click',e=>{const b=e.target.closest('.lvl');if(b)startBest(bmRule,+b.dataset.n)});
+{let arm=null;$('resetBm').onclick=()=>{const btn=$('resetBm');
+  if(!btn.classList.contains('arm')){btn.classList.add('arm');btn.textContent=`Tap again to erase ${ruleLabel(bmRule)} best moves`;clearTimeout(arm);arm=setTimeout(renderBmSizes,3000);return}
+  clearTimeout(arm);for(let k=BM_MINN;k<=BM_MAXN;k++){try{localStorage.removeItem(bmKey(bmRule,k))}catch(e){}}renderBmSizes()}}
 let mode='levels',speedOn=false;
 try{speedOn=localStorage.getItem('hanoi-speedOn')==='1'}catch(e){}
 function renderTargets(){
@@ -1271,11 +1409,12 @@ function setMode(m){
   mode=m;
   for(const t of document.querySelectorAll('.tab')){const on=t.dataset.mode===m;t.classList.toggle('on',on);t.setAttribute('aria-selected',on)}
   $('srToggle').setAttribute('aria-pressed',speedOn);
-  $('viewLevels').hidden=!(m==='levels'&&!speedOn);$('viewSpeed').hidden=!(m==='levels'&&speedOn);$('viewPuzzle').hidden=m!=='puzzle';$('viewVariant').hidden=m!=='variant';
-  $('startSub').textContent=speedOn?{levels:'Race through every level up to your goal.',puzzle:'Race through all the puzzles of one size.',variant:'Race through a variant, level after level.'}[m]
+  $('viewLevels').hidden=!(m==='levels'&&!speedOn);$('viewSpeed').hidden=!(m==='levels'&&speedOn);$('viewPuzzle').hidden=m!=='puzzle';$('viewVariant').hidden=m!=='variant';$('viewBest').hidden=m!=='best';
+  $('startSub').textContent=m==='best'?'Ten positions. Find the best move in each, fast.':speedOn?{levels:'Race through every level up to your goal.',puzzle:'Race through all the puzzles of one size.',variant:'Race through a variant, level after level.'}[m]
     :{levels:'Pick a level. Fewer moves earn more stars.',puzzle:'Untangle scrambled towers in as few moves as you can.',variant:'Same tower, one extra rule — each one harder than classic.'}[m];
   if(m==='puzzle'){if(pzView===null)showPzSizes();else renderPzList(pzView)}
   if(m==='variant'){if(vrView===null)showVrRules();else renderVrList(vrView)}
+  if(m==='best')renderBmSizes();
 }
 function setSpeed(on){
   speedOn=on;try{localStorage.setItem('hanoi-speedOn',on?'1':'0')}catch(e){}
@@ -1287,8 +1426,9 @@ $('srToggle').onclick=()=>setSpeed(!speedOn);
 function showStart(toMode){
   stopSolve();clearInterval(timer);sel=null;
   const wasDaily=!run&&pz&&pz.daily;
-  const wasRun=run&&runSpec(),wasPz=!run&&!wasDaily&&pz,wasVr=!run&&!pz&&vr&&{rule:vr.rule,n};
-  if(run||pz||vr){clearModes();n=+nSel.value;newGame()}
+  const wasBm=bm&&{rule:bm.rule,n:bm.n};
+  const wasRun=run&&runSpec(),wasPz=!run&&!wasDaily&&pz,wasVr=!run&&!pz&&!bm&&vr&&{rule:vr.rule,n};
+  if(run||pz||vr||bm){clearModes();n=+nSel.value;newGame()}
   rulesEl.classList.remove('show');
   $('win').classList.remove('show');
   const next=renderLevels();renderTargets();renderDailyBar();
@@ -1297,16 +1437,17 @@ function showStart(toMode){
   if(speedOn)renderTargets();
   if(wasPz)showPzList(wasPz.n,wasPz.rule);else if(wasRun&&wasRun.kind==='puzzle')showPzList(wasRun.target,wasRun.rule||'classic');
   if(wasVr||(wasRun&&wasRun.kind==='variant'))showVrList(wasVr?wasVr.rule:wasRun.rule);else if(vrView!==null)renderVrList(vrView);else renderVrRules();
-  setMode(typeof toMode==='string'?toMode:wasRun?wasRun.kind:wasPz?'puzzle':wasVr?'variant':mode);
+  if(wasBm)setBmRule(wasBm.rule);
+  setMode(typeof toMode==='string'?toMode:wasBm?'best':wasRun?wasRun.kind:wasPz?'puzzle':wasVr?'variant':mode);
   startEl.classList.add('show');
   const grid=startGrid();
-  const f=wasRun?grid.querySelector(wasRun.kind==='puzzle'?`[data-i="${wasRun.i}"]`:`[data-n="${wasRun.target}"]`):mode==='variant'?grid.querySelector(wasVr?`[data-n="${wasVr.n<VMAX?wasVr.n+1:wasVr.n}"]`:'button'):mode==='puzzle'?grid.querySelector(wasPz?`[data-i="${wasPz.i}"]`:'.lvl'):grid.querySelector(`[data-n="${speedOn?Math.min(MAXN,(next??MAXN)):(won&&n<MAXN?n+1:next??n)}"]`);
+  const f=wasRun?grid.querySelector(wasRun.kind==='puzzle'?`[data-i="${wasRun.i}"]`:`[data-n="${wasRun.target}"]`):mode==='variant'?grid.querySelector(wasVr?`[data-n="${wasVr.n<VMAX?wasVr.n+1:wasVr.n}"]`:'button'):mode==='best'?grid.querySelector(wasBm?`[data-n="${wasBm.n}"]`:'.lvl'):mode==='puzzle'?grid.querySelector(wasPz?`[data-i="${wasPz.i}"]`:'.lvl'):grid.querySelector(`[data-n="${speedOn?Math.min(MAXN,(next??MAXN)):(won&&n<MAXN?n+1:next??n)}"]`);
   if(f&&matchMedia('(hover:hover)').matches)f.focus({preventScroll:true});
   syncHash();
 }
-function startGrid(){return mode==='levels'&&speedOn?targetsEl:mode==='puzzle'?(pzView===null?$('pzSizes'):$('pzList')):mode==='variant'?(vrView===null?$('vrRules'):$('vrList')):levelsEl}
+function startGrid(){return mode==='best'?$('bmSizes'):mode==='levels'&&speedOn?targetsEl:mode==='puzzle'?(pzView===null?$('pzSizes'):$('pzList')):mode==='variant'?(vrView===null?$('vrRules'):$('vrList')):levelsEl}
 function chooseLevel(k){
-  if(run||pz||vr)clearModes();
+  if(run||pz||vr||bm)clearModes();
   startEl.classList.remove('show');
   if(k===n)newGame();else setN(k);
   boardEl.focus({preventScroll:true});
@@ -1383,6 +1524,7 @@ document.addEventListener('keydown',e=>{
   if(startEl.classList.contains('show')&&!rulesEl.classList.contains('show')){
     if(k==='s'||k==='S'){e.preventDefault();setSpeed(!speedOn);return}
     if(k==='p'||k==='P'){e.preventDefault();setMode('puzzle');return}
+    if(k==='b'||k==='B'){e.preventDefault();setMode('best');return}
     if(k==='d'||k==='D'){e.preventDefault();openDaily();return}
     if((k==='Escape'||k==='Backspace')&&mode==='puzzle'&&pzView!==null){e.preventDefault();showPzSizes();const f=$('pzSizes').querySelector('.lvl');f&&f.focus();return}
     if((k==='Escape'||k==='Backspace')&&mode==='variant'&&vrView!==null){e.preventDefault();const was=vrView;showVrRules();const f=$('vrRules').querySelector(`[data-rule="${was}"]`);f&&f.focus();return}
@@ -1402,6 +1544,7 @@ document.addEventListener('keydown',e=>{
     return;
   }
   if(won){
+    if(bm){if(e.target.tagName==='BUTTON')return;if(k==='Enter'||k===' '||k==='r'||k==='R')act(()=>startBest(bm.rule,bm.n));return}
     if(run){if((k==='Enter'||k===' '||k==='r'||k==='R')&&e.target.tagName!=='BUTTON')act(()=>startRun(runSpec()));return}
     if(vr&&!pz){if(e.target.tagName==='BUTTON')return;if(k==='r'||k==='R')act(newGame);else if(k==='Enter'||k===' ')act(()=>n<VMAX?startVariant(vr.rule,n+1):newGame());return}
     if(pz&&pz.daily){if(e.target.tagName==='BUTTON')return;const dd=pz.daily;if(k==='r'||k==='R')act(()=>startDaily(dd.date,dd.mode));else if(k==='Enter'||k===' ')act(()=>startDaily(dd.date,dd.mode==='speed'?'moves':'speed'));return}
@@ -1419,7 +1562,7 @@ document.addEventListener('keydown',e=>{
   if(k==='ArrowDown'&&sel!==null)return act(()=>select(cursor));
   if(k==='Escape')return act(()=>{if(rulesEl.classList.contains('show')){rulesEl.classList.remove('show');return}sel=null;say('Cancelled.');render()});
   if(k==='u'||k==='U'||((e.ctrlKey||e.metaKey)&&(k==='z'||k==='Z')))return act(undo);
-  if((k==='t'||k==='T')&&vr&&vr.rule==='color'&&!run&&!pz)return act(toggleTutor);
+  if((k==='t'||k==='T')&&vr&&vr.rule==='color'&&!run&&!pz&&!bm)return act(toggleTutor);
   if(k==='r'||k==='R')return act(restart);
   if(run||pz||vr)return;
   if(k==='+'||k==='=')return act(()=>setN(n+1));
@@ -1438,11 +1581,11 @@ $('rulesClose').onclick=()=>rulesEl.classList.remove('show');
 rulesEl.addEventListener('pointerdown',e=>{if(e.target===rulesEl)rulesEl.classList.remove('show')});
 const ro=new ResizeObserver(()=>render());ro.observe(pegsEl);
 document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
-const restart=()=>run?startRun(runSpec()):newGame();
+const restart=()=>bm?startBest(bm.rule,bm.n):run?startRun(runSpec()):newGame();
 $('reset').onclick=restart;
 $('solve').onclick=startSolve;
-$('again').onclick=newGame;
-$('harder').onclick=()=>{if(run)return startRun(runSpec());if(pz&&pz.daily)return startDaily(pz.daily.date,pz.daily.mode==='speed'?'moves':'speed');if(vr&&!pz)return startVariant(vr.rule,n+1);if(pz){const nx=nextPuzzle(pz.n,pz.i,pz.rule);return nx&&startPuzzle(nx.n,nx.i,pz.rule)}setN(n+1)};
+$('again').onclick=()=>bm?startBest(bm.rule,bm.n):newGame();
+$('harder').onclick=()=>{if(bm)return startBest(bm.rule,bm.n<BM_MAXN?bm.n+1:bm.n);if(run)return startRun(runSpec());if(pz&&pz.daily)return startDaily(pz.daily.date,pz.daily.mode==='speed'?'moves':'speed');if(vr&&!pz)return startVariant(vr.rule,n+1);if(pz){const nx=nextPuzzle(pz.n,pz.i,pz.rule);return nx&&startPuzzle(nx.n,nx.i,pz.rule)}setN(n+1)};
 $('toLevels').onclick=()=>showStart();
 $('levelsBtn').onclick=()=>showStart();
 $('rulesBtn2').onclick=()=>rulesEl.classList.add('show');
