@@ -247,6 +247,11 @@ body.vr .controls button{flex:1 1 28%}
 .rcard.done{background:color-mix(in srgb,#f3c623 9%,var(--panel))}
 .vtip{position:absolute;top:22px;left:50%;transform:translateX(-50%);padding:1px 8px;border-radius:99px;background:var(--line);font:700 12px/1.4 Nunito,sans-serif;color:var(--ink);white-space:nowrap;z-index:2}
 .peg.tipped{padding-top:62px}.peg.tipped::before{top:46px}
+.pzRules{flex:none;display:flex;gap:6px;margin-top:10px;overflow-x:auto;scrollbar-width:none}
+.pzRules::-webkit-scrollbar{display:none}
+.pzRules button{flex:1 0 auto;min-height:34px;padding:0 10px;border-radius:99px;font-size:14px;white-space:nowrap;color:var(--mute)}
+.pzRules button[aria-checked=true]{border-color:var(--acc);color:var(--ink);background:color-mix(in srgb,var(--acc) 14%,var(--panel))}
+@media (orientation:landscape) and (max-height:560px){.pzRules{margin-top:6px}.pzRules button{min-height:30px}}
 .pzHead{flex:none;display:flex;align-items:center;gap:12px;margin-top:10px}
 .pzHead button{min-height:40px;padding:0 12px;font-size:15px}
 .pzHead strong{font:800 22px/1 "Baloo 2",sans-serif}
@@ -362,6 +367,7 @@ body.vr .controls button{flex:1 1 28%}
       </div>
     </div>
     <div class="view" id="viewPuzzle" hidden>
+      <div class="pzRules" id="pzRules" role="radiogroup" aria-label="Puzzle rules"></div>
       <div class="view" id="pzSizesWrap">
         <p class="srIntro" id="pzIntro">Each puzzle starts from a scrambled position. Get every disk onto the right-hand rod in as few moves as you can. Par is the fewest possible; ties go to the faster time.</p>
         <div class="levels" id="pzSizes"></div>
@@ -464,7 +470,8 @@ const elapsed=()=>t0?Math.floor((Date.now()-t0)/1000):0;
 const fmtMs=ms=>{const t=Math.floor(ms/100),ds=t%10,s=Math.floor(t/10),h=Math.floor(s/3600),m=Math.floor(s/60)%60,sec=String(s%60).padStart(2,'0');return (h?h+':'+String(m).padStart(2,'0'):m)+':'+sec+'.'+ds};
 const runMs=()=>run&&run.t0?(run.end||Date.now())-run.t0:0;
 // run spec: {kind:'levels'|'puzzle'|'variant', target, rule}
-const srKeyOf=sp=>sp.kind==='puzzle'?`hanoi-sr-p-${sp.target}-${sp.i}`:sp.kind==='variant'?`hanoi-sr-v-${sp.rule}-${sp.target}`:'hanoi-sr-'+sp.target;
+const rulePart=rule=>rule&&rule!=='classic'?rule+'-':'';
+const srKeyOf=sp=>sp.kind==='puzzle'?`hanoi-sr-p-${rulePart(sp.rule)}${sp.target}-${sp.i}`:sp.kind==='variant'?`hanoi-sr-v-${sp.rule}-${sp.target}`:'hanoi-sr-'+sp.target;
 function srBestOf(sp){try{return JSON.parse(localStorage.getItem(srKeyOf(sp)))}catch(e){return null}}
 const srBest=k=>srBestOf({kind:'levels',target:k});
 
@@ -522,7 +529,7 @@ function render(){
       bestEl.textContent=db?(sp?fmtMs(db.ms):db.moves.toLocaleString()):'—';
       if(db){const sm=document.createElement('small');sm.textContent=sp?db.moves.toLocaleString()+' mv':'in '+fmtMs(db.ms);bestEl.append(sm)}
     }else{
-    const pb=pzBest(pz.n,pz.i);bestEl.textContent=pb?pb.moves.toLocaleString():'—';
+    const pb=pzBest(pz.n,pz.i,pz.rule);bestEl.textContent=pb?pb.moves.toLocaleString():'—';
     if(pb){const sm=document.createElement('small');sm.textContent='in '+fmtMs(pb.ms);bestEl.append(sm)}
     }
   }else if(vr){
@@ -616,12 +623,12 @@ function recordLevel(k,mv,secs){
   if(!b||mv<b.moves||(mv===b.moves&&secs<b.secs)){try{localStorage.setItem(key,JSON.stringify({moves:mv,secs}))}catch(e){}}
 }
 const runSpec=()=>({kind:run.kind,target:run.target,rule:run.rule,i:run.i});
-const runName=sp=>sp.kind==='puzzle'?`${sp.target}-disk puzzle #${sp.i+1}`:sp.kind==='variant'?`${VR[sp.rule].name}, 3 → ${sp.target} disks`:`3 → ${sp.target} disks`;
+const runName=sp=>sp.kind==='puzzle'?`${sp.target}-disk ${sp.rule&&sp.rule!=='classic'?VR[sp.rule].name+' ':''}puzzle #${sp.i+1}`:sp.kind==='variant'?`${VR[sp.rule].name}, 3 → ${sp.target} disks`:`3 → ${sp.target} disks`;
 const stepLabel=st=>st.i!==undefined?'#'+(st.i+1):st.n+' disks';
 function loadStep(){
   const st=run.steps[run.k];
   pz=null;vr=null;n=st.n;
-  if(run.kind==='puzzle'){const p=puzzlesFor(st.n)[st.i];pz={n:st.n,i:st.i,start:p.start,par:p.par};pegs=p.start.map(q=>q.slice())}
+  if(run.kind==='puzzle'){const rl=run.rule||'classic',p=puzzlesFor(st.n,rl)[st.i];pz={n:st.n,i:st.i,rule:rl,start:p.start,par:p.par};if(rl!=='classic')vr={rule:rl,par:p.par};pegs=p.start.map(q=>q.slice())}
   else{if(run.kind==='variant')vr={rule:run.rule,par:parFor(run.rule,st.n)};pegs=[[],[],[]];for(let d=n;d>=1;d--)pegs[0].push(d)}
   sel=null;moves=0;history=[];won=false;
 }
@@ -637,7 +644,7 @@ function startRun(spec){
   $('win').classList.remove('show');
   loadStep();
   syncHash();
-  say(spec.kind==='variant'?`Speedrun: ${VR[spec.rule].name}, 3 → ${spec.target}. ${VR_SHORT[spec.rule]}`:(spec.kind==='puzzle'?`Speedrun: puzzle #${spec.i+1}. Stack every disk on the Goal rod, fast!`:`Speedrun: ${runName(spec)}. Clock starts on your first move.`));
+  say(spec.kind==='variant'?`Speedrun: ${VR[spec.rule].name}, 3 → ${spec.target}. ${VR_SHORT[spec.rule]}`:(spec.kind==='puzzle'?`Speedrun: puzzle #${spec.i+1}. Stack every disk on the Goal rod, fast!`+(spec.rule&&spec.rule!=='classic'?' '+VR_SHORT[spec.rule]:''):`Speedrun: ${runName(spec)}. Clock starts on your first move.`));
   render();
   boardEl.focus({preventScroll:true});
 }
@@ -646,7 +653,7 @@ function runLevelDone(){
   run.splits.push(split);
   if(run.kind==='levels')recordLevel(n,moves,Math.round(split/1000));
   else if(run.kind==='variant'){const b=vrBest(run.rule,n),secs=Math.round(split/1000);if(!b||moves<b.moves||(moves===b.moves&&secs<b.secs)){try{localStorage.setItem(vrKey(run.rule,n),JSON.stringify({moves,secs}))}catch(e){}}}
-  else{const b=pzBest(st.n,st.i);if(!b||moves<b.moves||(moves===b.moves&&split<b.ms)){try{localStorage.setItem(pzKey(st.n,st.i),JSON.stringify({moves,ms:split}))}catch(e){}}}
+  else{const b=pzBest(st.n,st.i,run.rule);if(!b||moves<b.moves||(moves===b.moves&&split<b.ms)){try{localStorage.setItem(pzKey(st.n,st.i,run.rule),JSON.stringify({moves,ms:split}))}catch(e){}}}
   if(run.k<run.steps.length-1){
     run.k++;loadStep();run.lvlStart=now;
     say(`${stepLabel(st)} done in ${fmtMs(split)}. Now ${stepLabel(run.steps[run.k])} — keep going!`,'good');
@@ -677,14 +684,14 @@ function runLevelDone(){
 function puzzleDone(){
   if(pz.daily)return dailyDone();
   won=true;pzEnd=Date.now();clearInterval(timer);
-  const ms=pzEnd-t0,prev=pzBest(pz.n,pz.i);
+  const ms=pzEnd-t0,prev=pzBest(pz.n,pz.i,pz.rule);
   const isBest=!prev||moves<prev.moves||(moves===prev.moves&&ms<prev.ms);
-  if(isBest){try{localStorage.setItem(pzKey(pz.n,pz.i),JSON.stringify({moves,ms}))}catch(e){}}
+  if(isBest){try{localStorage.setItem(pzKey(pz.n,pz.i,pz.rule),JSON.stringify({moves,ms}))}catch(e){}}
   $('winTitle').textContent=moves===pz.par?'Perfect — par!':'Puzzle solved!';
   $('winText').textContent=`${moves.toLocaleString()} moves (par ${pz.par.toLocaleString()}) in ${fmtMs(ms)}.`+(isBest?(prev?' New personal best.':''):` Your best is ${prev.moves.toLocaleString()} moves in ${fmtMs(prev.ms)}.`);
-  setShare(`I solved ${pz.n}-disk puzzle #${pz.i+1} in Towers+ in ${moves.toLocaleString()} moves (par ${pz.par.toLocaleString()}) and ${fmtMs(ms)}.`,isBest,currentHash());
+  setShare(`I solved ${pz.n}-disk ${pz.rule!=='classic'?VR[pz.rule].name+' ':''}puzzle #${pz.i+1} in Towers+ in ${moves.toLocaleString()} moves (par ${pz.par.toLocaleString()}) and ${fmtMs(ms)}.`,isBest,currentHash());
   $('splits').hidden=true;
-  const nx=nextPuzzle(pz.n,pz.i);
+  const nx=nextPuzzle(pz.n,pz.i,pz.rule);
   $('harder').style.display=nx?'':'none';
   $('harder').textContent=nx?(nx.n===pz.n?`Next puzzle (#${nx.i+1})`:`Next: ${nx.n}-disk puzzles`):'';
   $('again').style.display='';$('again').classList.toggle('solo',!nx);$('again').textContent='Retry this puzzle';
@@ -1072,10 +1079,11 @@ $('dailySheet').addEventListener('pointerdown',e=>{if(e.target===$('dailySheet')
 /* ---- links: every game has a #name, e.g. #level-7, #puzzle-5-3, #colours-5-speed ---- */
 const RULE_SLUG={adjacent:'neighbours',oneway:'oneway',color:'colours'};
 const SLUG_RULE={neighbours:'adjacent',neighbors:'adjacent',adjacent:'adjacent',oneway:'oneway',colours:'color',colors:'color',color:'color'};
+const slugPart=rule=>rule&&rule!=='classic'?RULE_SLUG[rule]+'-':'';
 function currentHash(){
-  if(run)return run.kind==='levels'?`#level-${run.target}-speed`:run.kind==='puzzle'?`#puzzle-${run.target}-${run.i+1}-speed`:`#${RULE_SLUG[run.rule]}-${run.target}-speed`;
+  if(run)return run.kind==='levels'?`#level-${run.target}-speed`:run.kind==='puzzle'?`#puzzle-${slugPart(run.rule)}${run.target}-${run.i+1}-speed`:`#${RULE_SLUG[run.rule]}-${run.target}-speed`;
   if(pz&&pz.daily)return `#daily-${pz.daily.mode}`;
-  if(pz)return `#puzzle-${pz.n}-${pz.i+1}`;
+  if(pz)return `#puzzle-${slugPart(pz.rule)}${pz.n}-${pz.i+1}`;
   if(vr)return `#${RULE_SLUG[vr.rule]}-${n}`;
   return `#level-${n}`;
 }
@@ -1088,10 +1096,11 @@ function routeHash(){
   const p=h.slice(1).toLowerCase().split('-'),num=v=>/^\d+$/.test(v||'')?+v:NaN,speed=p[p.length-1]==='speed';
   $('dailySheet').classList.remove('show');$('shareSheet').classList.remove('show');rulesEl.classList.remove('show');
   if(p[0]==='level'){const k=num(p[1]);if(k>=MINN&&k<=MAXN){speed?startRun({kind:'levels',target:k}):chooseLevel(k);return true}}
-  if(p[0]==='puzzle'){const k=num(p[1]);if(k>=MINN&&k<=MAXN){
+  if(p[0]==='puzzle'){const rule=SLUG_RULE[p[1]]||'classic';if(rule!=='classic')p.splice(1,1);
+    const k=num(p[1]);if(k>=pzMinN(rule)&&k<=pzMaxN(rule)){
     const i=num(p[2]);
-    if(i>=1&&i<=PZ_COUNT){speed?startRun({kind:'puzzle',target:k,i:i-1}):startPuzzle(k,i-1);return true}
-    if(speed){speedOn=true;pzView=k;showStart('puzzle');return true}}}   // old link to a whole group: open that size's list
+    if(i>=1&&i<=PZ_COUNT){speed?startRun({kind:'puzzle',target:k,i:i-1,rule}):startPuzzle(k,i-1,rule);return true}
+    if(speed){speedOn=true;setPzRule(rule);pzView=k;showStart('puzzle');return true}}}   // old link to a whole group: open that size's list
   if(SLUG_RULE[p[0]]){const rule=SLUG_RULE[p[0]],k=num(p[1]);if(k>=VMIN&&k<=VMAX){speed?startRun({kind:'variant',rule,target:k}):startVariant(rule,k);return true}}
   const m=h.match(/^#daily(?:-\d{4}-\d{2}-\d{2})?-(moves|speed)$/);
   if(m){
@@ -1119,12 +1128,18 @@ $('vrList').addEventListener('click',e=>{const b=e.target.closest('.lvl');if(!b)
 $('vrBack').onclick=showVrRules;
 /* ---- puzzles ---- */
 const PZ_COUNT=9,pzCache={};
-const pzKey=(k,i)=>`hanoi-pz-${k}-${i}`;
-function pzBest(k,i){try{return JSON.parse(localStorage.getItem(pzKey(k,i)))}catch(e){return null}}
+const pzKey=(k,i,rule)=>`hanoi-pz-${rulePart(rule)}${k}-${i}`;
+function pzBest(k,i,rule){try{return JSON.parse(localStorage.getItem(pzKey(k,i,rule)))}catch(e){return null}}
 function rng(seed){return()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 // fewest moves from any legal position to all disks on rod 3
 function parOf(pos,k){let total=0,target=2;for(let d=k;d>=1;d--){if(pos[d]!==target){total+=2**(d-1);target=3-pos[d]-target}}return total}
-function puzzlesFor(k){
+// which rules the Puzzles tab offers, and the disk counts for each
+const PZ_RULES=['classic','adjacent','oneway','color'],PZ_CHIP={classic:'Classic',adjacent:'Neighbours',oneway:'One-way',color:'Colours'};
+const pzMinN=rule=>rule==='classic'?MINN:VMIN,pzMaxN=rule=>rule==='classic'?MAXN:VMAX;
+let pzRule='classic';
+try{const s=localStorage.getItem('hanoi-pzRule');if(PZ_RULES.includes(s))pzRule=s}catch(e){}
+function puzzlesFor(k,rule='classic'){
+  if(rule!=='classic')return variantPuzzlesFor(rule,k);
   if(pzCache[k])return pzCache[k];
   const r=rng(k*7919+17),seen=new Set(),out=[];
   const minPar=Math.max(2,Math.floor((2**k-1)*0.35));
@@ -1138,19 +1153,46 @@ function puzzlesFor(k){
   out.sort((a,b)=>a.par-b.par);
   return pzCache[k]=out;
 }
+// variant puzzles: scrambled positions that can be reached under the rule, par worked out by search
+function variantPuzzlesFor(rule,k){
+  const ck=rule+k;if(pzCache[ck])return pzCache[ck];
+  const f=fwdAll(rule,k),rv=revAll(rule,k);
+  let mx=0;for(let c=1;c<f.length;c++)if(f[c]>=0&&rv[c]>mx)mx=rv[c];
+  const minPar=Math.max(2,Math.floor(mx*0.35)),cand=[];
+  for(let c=1;c<f.length;c++)if(f[c]>=0&&rv[c]>=minPar)cand.push(c);
+  const r=rng(hashStr('towers+ puzzles '+rule+' '+k));
+  for(let j=cand.length-1;j>0;j--){const m=Math.floor(r()*(j+1));[cand[j],cand[m]]=[cand[m],cand[j]]}
+  const out=cand.slice(0,PZ_COUNT).map(code=>{
+    const start=[[],[],[]];let x=code;const pos=[0];for(let d=1;d<=k;d++){const p=x%3;x=(x-p)/3;pos.push(p)}
+    for(let d=k;d>=1;d--)start[pos[d]].push(d);
+    return {start,par:rv[code]};
+  });
+  out.sort((a,b)=>a.par-b.par);
+  return pzCache[ck]=out;
+}
 const pzStars=(p,b)=>!b?0:b.moves<=p.par?3:b.moves<=Math.ceil(p.par*1.5)?2:1;
 function miniHTML(start,k,tall=26,cls=''){
   const h=Math.max(1,Math.min(tall>26?7:5,Math.floor(tall/k)-1));
   return `<span class="mini${cls}" aria-hidden="true">${start.map(p=>`<i>${p.map(d=>`<b style="width:${25+75*d/k}%;height:${h}px"></b>`).join('')}</i>`).join('')}</span>`;
 }
-function nextPuzzle(k,i){if(i+1<puzzlesFor(k).length)return{n:k,i:i+1};if(k<MAXN)return{n:k+1,i:0};return null}
+function nextPuzzle(k,i,rule='classic'){if(i+1<puzzlesFor(k,rule).length)return{n:k,i:i+1};if(k<pzMaxN(rule))return{n:k+1,i:0};return null}
 let pzView=null;
+function renderPzRules(){
+  $('pzRules').innerHTML=PZ_RULES.map(rl=>`<button role="radio" aria-checked="${rl===pzRule}" data-rule="${rl}" aria-label="${ruleLabel(rl)}">${PZ_CHIP[rl]}</button>`).join('');
+}
+function setPzRule(rule){
+  if(!PZ_RULES.includes(rule))return;
+  pzRule=rule;try{localStorage.setItem('hanoi-pzRule',rule)}catch(e){}
+  renderPzRules();
+}
+$('pzRules').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.rule===pzRule)return;setPzRule(b.dataset.rule);showPzSizes()});
 function renderPzSizes(){
-  const html=[];let sAll=0,stAll=0;
+  const html=[],rule=pzRule,lo=pzMinN(rule),hi=pzMaxN(rule);let sAll=0,stAll=0;
+  renderPzRules();
   if(speedOn){
     let recAll=0;
-    for(let k=MINN;k<=MAXN;k++){
-      let recs=0;for(let i=0;i<PZ_COUNT;i++)if(srBestOf({kind:'puzzle',target:k,i}))recs++;
+    for(let k=lo;k<=hi;k++){
+      let recs=0;for(let i=0;i<PZ_COUNT;i++)if(srBestOf({kind:'puzzle',target:k,i,rule}))recs++;
       recAll+=recs;
       html.push(`<button class="lvl${recs?' done':''}" data-n="${k}" aria-label="${k}-disk puzzles, ${recs} speedrun records"><span class="num">${k}<small>disks</small></span><span class="bs${recs?' rec':''}">${recs}/${PZ_COUNT} records</span></button>`);
     }
@@ -1160,25 +1202,27 @@ function renderPzSizes(){
     return;
   }
   $('pzIntro').hidden=false;
+  $('pzIntro').textContent=rule==='classic'?'Each puzzle starts from a scrambled position. Get every disk onto the right-hand rod in as few moves as you can. Par is the fewest possible; ties go to the faster time.'
+    :`Scrambled starts with the ${VR[rule].name} rule: ${VR_SHORT[rule].charAt(0).toLowerCase()+VR_SHORT[rule].slice(1)} Fewest moves wins.`;
   $('resetPz').textContent='Reset puzzles';
-  for(let k=MINN;k<=MAXN;k++){
-    const ps=puzzlesFor(k);let solved=0,st=0;
-    ps.forEach((p,i)=>{const b=pzBest(k,i);if(b)solved++;st+=pzStars(p,b)});
+  for(let k=lo;k<=hi;k++){
+    const ps=puzzlesFor(k,rule);let solved=0,st=0;
+    ps.forEach((p,i)=>{const b=pzBest(k,i,rule);if(b)solved++;st+=pzStars(p,b)});
     sAll+=solved;stAll+=st;
     html.push(`<button class="lvl${solved?' done':''}" data-n="${k}" aria-label="${k}-disk puzzles, ${solved} of ${ps.length} solved"><span class="num">${k}<small>disks</small></span><span class="st"><b>★</b> <span class="bs">${st}/${ps.length*3}</span></span><span class="bs">${solved}/${ps.length} solved</span></button>`);
   }
   $('pzSizes').innerHTML=html.join('');
-  $('pzTotal').textContent=`${sAll}/${(MAXN-MINN+1)*PZ_COUNT} puzzles solved · ${stAll} ★`;
+  $('pzTotal').textContent=`${sAll}/${(hi-lo+1)*PZ_COUNT} solved · ${stAll} ★`;
 }
 function renderPzList(k){
-  const ps=puzzlesFor(k);let solved=0;
+  const rule=pzRule,ps=puzzlesFor(k,rule),rn=rule==='classic'?'':' · '+ruleLabel(rule);let solved=0;
   if(speedOn){
     let recs=0;
     $('pzList').innerHTML=ps.map((p,i)=>{
-      const rb=srBestOf({kind:'puzzle',target:k,i});if(rb)recs++;
+      const rb=srBestOf({kind:'puzzle',target:k,i,rule});if(rb)recs++;
       return `<button class="lvl pzc${rb?' done':''}" data-i="${i}" aria-label="Speedrun puzzle ${i+1}, par ${p.par}. ${rb?'Record '+fmtMs(rb.ms):'No record yet'}">${miniHTML(p.start,k)}<span class="bs rec">#${i+1} · par ${p.par.toLocaleString()}</span><span class="bs${rb?' rec':''}">${rb?'Record '+fmtMs(rb.ms):'No record yet'}</span></button>`;
     }).join('');
-    $('pzTitle').textContent=`${k} disks`;
+    $('pzTitle').textContent=`${k} disks${rn}`;
     $('pzSub').textContent=`Speedrun · ${recs}/${ps.length} records`;
     $('pzFoot').textContent='Fastest time wins. The clock starts on your first move.';
     return;
@@ -1186,28 +1230,29 @@ function renderPzList(k){
   {$('pzFoot').textContent='★★★ par · ★★ within 1.5× par · ★ solved';
   }
   $('pzList').innerHTML=ps.map((p,i)=>{
-    const b=pzBest(k,i),st=pzStars(p,b);if(b)solved++;
+    const b=pzBest(k,i,rule),st=pzStars(p,b);if(b)solved++;
     return `<button class="lvl pzc${b?' done':''}" data-i="${i}" aria-label="Puzzle ${i+1}, par ${p.par}. ${b?'Best '+b.moves+' moves':'Not solved yet'}">${miniHTML(p.start,k)}<span class="bs rec">#${i+1} · par ${p.par.toLocaleString()}</span><span class="st">${'<b>★</b>'.repeat(st)}${'★'.repeat(3-st)}</span><span class="bs">${b?`${b.moves.toLocaleString()} in ${fmtMs(b.ms)}`:'Not solved yet'}</span></button>`;
   }).join('');
-  $('pzTitle').textContent=`${k} disks`;
+  $('pzTitle').textContent=`${k} disks${rn}`;
   $('pzSub').textContent=`${solved}/${ps.length} solved`;
 }
 function showPzSizes(){pzView=null;$('pzSizesWrap').hidden=false;$('pzListWrap').hidden=true;renderPzSizes()}
-function showPzList(k){pzView=k;$('pzSizesWrap').hidden=true;$('pzListWrap').hidden=false;renderPzList(k)}
-function startPuzzle(k,i){
+function showPzList(k,rule){if(rule)setPzRule(rule);pzView=k;$('pzSizesWrap').hidden=true;$('pzListWrap').hidden=false;renderPzList(k)}
+function startPuzzle(k,i,rule='classic'){
   stopSolve();clearInterval(timer);
   clearModes();
-  const p=puzzlesFor(k)[i];
-  pz={n:k,i,start:p.start,par:p.par};
+  const p=puzzlesFor(k,rule)[i];
+  pz={n:k,i,rule,start:p.start,par:p.par};
+  if(rule!=='classic')vr={rule,par:p.par};
   document.body.classList.add('pz');
   $('levelsBtn').textContent='Menu';
   startEl.classList.remove('show');
   n=k;newGame();
-  say(`Puzzle #${i+1}: stack every disk on the Goal rod. Par ${p.par.toLocaleString()}.`);
+  say(`Puzzle #${i+1}: stack every disk on the Goal rod. Par ${p.par.toLocaleString()}.`+(rule==='classic'?'':' '+VR_SHORT[rule]));
   boardEl.focus({preventScroll:true});
 }
 $('pzSizes').addEventListener('click',e=>{const b=e.target.closest('.lvl');if(b)showPzList(+b.dataset.n)});
-$('pzList').addEventListener('click',e=>{const b=e.target.closest('.lvl');if(!b)return;if(speedOn)startRun({kind:'puzzle',target:pzView,i:+b.dataset.i});else startPuzzle(pzView,+b.dataset.i)});
+$('pzList').addEventListener('click',e=>{const b=e.target.closest('.lvl');if(!b)return;if(speedOn)startRun({kind:'puzzle',target:pzView,i:+b.dataset.i,rule:pzRule});else startPuzzle(pzView,+b.dataset.i,pzRule)});
 $('pzBack').onclick=showPzSizes;
 let mode='levels',speedOn=false;
 try{speedOn=localStorage.getItem('hanoi-speedOn')==='1'}catch(e){}
@@ -1240,7 +1285,7 @@ $('srToggle').onclick=()=>setSpeed(!speedOn);
 function showStart(toMode){
   stopSolve();clearInterval(timer);sel=null;
   const wasDaily=!run&&pz&&pz.daily;
-  const wasRun=run&&runSpec(),wasPz=!run&&!wasDaily&&pz,wasVr=!run&&!wasDaily&&vr&&{rule:vr.rule,n};
+  const wasRun=run&&runSpec(),wasPz=!run&&!wasDaily&&pz,wasVr=!run&&!pz&&vr&&{rule:vr.rule,n};
   if(run||pz||vr){clearModes();n=+nSel.value;newGame()}
   rulesEl.classList.remove('show');
   $('win').classList.remove('show');
@@ -1248,7 +1293,7 @@ function showStart(toMode){
   if(wasRun){speedOn=true;if(wasRun.kind==='puzzle')pzView=wasRun.target;if(wasRun.kind==='variant')vrView=wasRun.rule}
   else if(wasPz||wasVr)speedOn=false;
   if(speedOn)renderTargets();
-  if(wasPz)showPzList(wasPz.n);else if(wasRun&&wasRun.kind==='puzzle')showPzList(wasRun.target);
+  if(wasPz)showPzList(wasPz.n,wasPz.rule);else if(wasRun&&wasRun.kind==='puzzle')showPzList(wasRun.target,wasRun.rule||'classic');
   if(wasVr||(wasRun&&wasRun.kind==='variant'))showVrList(wasVr?wasVr.rule:wasRun.rule);else if(vrView!==null)renderVrList(vrView);else renderVrRules();
   setMode(typeof toMode==='string'?toMode:wasRun?wasRun.kind:wasPz?'puzzle':wasVr?'variant':mode);
   startEl.classList.add('show');
@@ -1286,8 +1331,8 @@ $('resetSr').onclick=()=>{
 let armP=null;
 $('resetPz').onclick=()=>{
   const btn=$('resetPz');
-  if(!btn.classList.contains('arm')){btn.classList.add('arm');btn.textContent=speedOn?'Tap again to erase puzzle run records':'Tap again to erase puzzle scores';clearTimeout(armP);armP=setTimeout(()=>{btn.classList.remove('arm');renderPzSizes()},3000);return}
-  for(let k=MINN;k<=MAXN;k++){if(speedOn){for(let i=0;i<PZ_COUNT;i++){try{localStorage.removeItem(srKeyOf({kind:'puzzle',target:k,i}))}catch(e){}}}else for(let i=0;i<PZ_COUNT;i++){try{localStorage.removeItem(pzKey(k,i))}catch(e){}}}
+  if(!btn.classList.contains('arm')){btn.classList.add('arm');btn.textContent=(speedOn?'Tap again to erase puzzle run records':'Tap again to erase puzzle scores')+(pzRule==='classic'?'':` (${ruleLabel(pzRule)})`);clearTimeout(armP);armP=setTimeout(()=>{btn.classList.remove('arm');renderPzSizes()},3000);return}
+  for(let k=pzMinN(pzRule);k<=pzMaxN(pzRule);k++){if(speedOn){for(let i=0;i<PZ_COUNT;i++){try{localStorage.removeItem(srKeyOf({kind:'puzzle',target:k,i,rule:pzRule}))}catch(e){}}}else for(let i=0;i<PZ_COUNT;i++){try{localStorage.removeItem(pzKey(k,i,pzRule))}catch(e){}}}
   clearTimeout(armP);btn.classList.remove('arm');
   renderPzSizes();
 };
@@ -1356,9 +1401,9 @@ document.addEventListener('keydown',e=>{
   }
   if(won){
     if(run){if((k==='Enter'||k===' '||k==='r'||k==='R')&&e.target.tagName!=='BUTTON')act(()=>startRun(runSpec()));return}
-    if(vr){if(e.target.tagName==='BUTTON')return;if(k==='r'||k==='R')act(newGame);else if(k==='Enter'||k===' ')act(()=>n<VMAX?startVariant(vr.rule,n+1):newGame());return}
+    if(vr&&!pz){if(e.target.tagName==='BUTTON')return;if(k==='r'||k==='R')act(newGame);else if(k==='Enter'||k===' ')act(()=>n<VMAX?startVariant(vr.rule,n+1):newGame());return}
     if(pz&&pz.daily){if(e.target.tagName==='BUTTON')return;const dd=pz.daily;if(k==='r'||k==='R')act(()=>startDaily(dd.date,dd.mode));else if(k==='Enter'||k===' ')act(()=>startDaily(dd.date,dd.mode==='speed'?'moves':'speed'));return}
-    if(pz){if(e.target.tagName==='BUTTON')return;if(k==='r'||k==='R')act(newGame);else if(k==='Enter'||k===' '){const nx=nextPuzzle(pz.n,pz.i);act(()=>nx?startPuzzle(nx.n,nx.i):newGame())}return}
+    if(pz){if(e.target.tagName==='BUTTON')return;if(k==='r'||k==='R')act(newGame);else if(k==='Enter'||k===' '){const nx=nextPuzzle(pz.n,pz.i,pz.rule);act(()=>nx?startPuzzle(nx.n,nx.i,pz.rule):newGame())}return}
     if(k==='Enter'||k===' '){if(e.target.tagName!=='BUTTON')act(()=>n<16?setN(n+1):newGame())}
     else if(k==='r'||k==='R')act(newGame);
     else if(k==='+'||k==='=')act(()=>setN(n+1));
@@ -1395,7 +1440,7 @@ const restart=()=>run?startRun(runSpec()):newGame();
 $('reset').onclick=restart;
 $('solve').onclick=startSolve;
 $('again').onclick=newGame;
-$('harder').onclick=()=>{if(run)return startRun(runSpec());if(pz&&pz.daily)return startDaily(pz.daily.date,pz.daily.mode==='speed'?'moves':'speed');if(vr)return startVariant(vr.rule,n+1);if(pz){const nx=nextPuzzle(pz.n,pz.i);return nx&&startPuzzle(nx.n,nx.i)}setN(n+1)};
+$('harder').onclick=()=>{if(run)return startRun(runSpec());if(pz&&pz.daily)return startDaily(pz.daily.date,pz.daily.mode==='speed'?'moves':'speed');if(vr&&!pz)return startVariant(vr.rule,n+1);if(pz){const nx=nextPuzzle(pz.n,pz.i,pz.rule);return nx&&startPuzzle(nx.n,nx.i,pz.rule)}setN(n+1)};
 $('toLevels').onclick=()=>showStart();
 $('levelsBtn').onclick=()=>showStart();
 $('rulesBtn2').onclick=()=>rulesEl.classList.add('show');
