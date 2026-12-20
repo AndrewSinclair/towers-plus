@@ -661,6 +661,8 @@ function recordLevel(k,mv,secs){
   if(!b||mv<b.moves||(mv===b.moves&&secs<b.secs)){try{localStorage.setItem(key,JSON.stringify({moves:mv,secs}))}catch(e){}}
 }
 const runSpec=()=>({kind:run.kind,target:run.target,rule:run.rule,i:run.i});
+const runNextPuzzle=()=>run&&run.kind==='puzzle'?nextPuzzle(run.target,run.i,run.rule||'classic'):null;
+const startNextPuzzleRun=nx=>startRun({kind:'puzzle',target:nx.n,i:nx.i,rule:run.rule||'classic'});
 const runName=sp=>sp.kind==='puzzle'?`${sp.target}-disk ${sp.rule&&sp.rule!=='classic'?VR[sp.rule].name+' ':''}puzzle #${sp.i+1}`:sp.kind==='variant'?`${VR[sp.rule].name}, 3 → ${sp.target} disks`:`3 → ${sp.target} disks`;
 const stepLabel=st=>st.i!==undefined?'#'+(st.i+1):st.n+' disks';
 function loadStep(){
@@ -712,8 +714,12 @@ function runLevelDone(){
     const delta=d===null||d===0?'':`<em class="${d>0?'up':'dn'}">${d>0?'+':'−'}${fmtMs(Math.abs(d))}</em>`;
     return `<li><span>${stepLabel(run.steps[i])}</span><span>${fmtMs(ms)} ${delta}</span></li>`;
   }).join('');
-  $('harder').style.display='';$('harder').textContent='Run again';
-  $('again').style.display='none';
+  // a puzzle run is one puzzle, so the main button moves on to the next one; other runs just go again
+  const nx=runNextPuzzle();
+  $('harder').style.display=nx?'':'none';
+  if(nx)$('harder').textContent=nx.n===run.target?`Next puzzle (#${nx.i+1})`:`Next: ${nx.n}-disk puzzle #1`;
+  else{$('harder').style.display='';$('harder').textContent='Run again'}
+  $('again').style.display=nx?'':'none';$('again').classList.remove('solo');$('again').textContent='Run again';
   $('toLevels').textContent='Speedrun menu';
   render();
   $('win').classList.add('show');
@@ -1629,7 +1635,7 @@ document.addEventListener('keydown',e=>{
   }
   if(won){
     if(bm){if(e.target.tagName==='BUTTON')return;if(k==='Enter'||k===' '||k==='r'||k==='R')act(()=>startBest(bm.rule,bm.n));return}
-    if(run){if((k==='Enter'||k===' '||k==='r'||k==='R')&&e.target.tagName!=='BUTTON')act(()=>startRun(runSpec()));return}
+    if(run){if(e.target.tagName==='BUTTON')return;const nx=runNextPuzzle();if((k==='Enter'||k===' ')&&nx)act(()=>startNextPuzzleRun(nx));else if(k==='Enter'||k===' '||k==='r'||k==='R')act(()=>startRun(runSpec()));return}
     if(vr&&!pz){if(e.target.tagName==='BUTTON')return;if(k==='r'||k==='R')act(newGame);else if(k==='Enter'||k===' ')act(()=>n<vmax(vr.rule)?startVariant(vr.rule,n+1):newGame());return}
     if(pz&&pz.daily){if(e.target.tagName==='BUTTON')return;const dd=pz.daily;if(k==='r'||k==='R')act(()=>startDaily(dd.date,dd.mode));else if(k==='Enter'||k===' ')act(()=>startDaily(dd.date,dd.mode==='speed'?'moves':'speed'));return}
     if(pz){if(e.target.tagName==='BUTTON')return;if(k==='r'||k==='R')act(newGame);else if(k==='Enter'||k===' '){const nx=nextPuzzle(pz.n,pz.i,pz.rule);act(()=>nx?startPuzzle(nx.n,nx.i,pz.rule):newGame())}return}
@@ -1668,8 +1674,8 @@ document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 const restart=()=>bm?startBest(bm.rule,bm.n):run?startRun(runSpec()):newGame();
 $('reset').onclick=restart;
 $('solve').onclick=startSolve;
-$('again').onclick=()=>bm?startBest(bm.rule,bm.n):newGame();
-$('harder').onclick=()=>{if(bm)return startBest(bm.rule,bm.n<BM_MAXN?bm.n+1:bm.n);if(run)return startRun(runSpec());if(pz&&pz.daily)return startDaily(pz.daily.date,pz.daily.mode==='speed'?'moves':'speed');if(vr&&!pz)return startVariant(vr.rule,n+1);if(pz){const nx=nextPuzzle(pz.n,pz.i,pz.rule);return nx&&startPuzzle(nx.n,nx.i,pz.rule)}setN(n+1)};
+$('again').onclick=()=>bm?startBest(bm.rule,bm.n):run?startRun(runSpec()):newGame();
+$('harder').onclick=()=>{if(bm)return startBest(bm.rule,bm.n<BM_MAXN?bm.n+1:bm.n);if(run){const nx=runNextPuzzle();return nx?startNextPuzzleRun(nx):startRun(runSpec())}if(pz&&pz.daily)return startDaily(pz.daily.date,pz.daily.mode==='speed'?'moves':'speed');if(vr&&!pz)return startVariant(vr.rule,n+1);if(pz){const nx=nextPuzzle(pz.n,pz.i,pz.rule);return nx&&startPuzzle(nx.n,nx.i,pz.rule)}setN(n+1)};
 $('toLevels').onclick=()=>showStart();
 $('levelsBtn').onclick=()=>showStart();
 $('rulesBtn2').onclick=()=>rulesEl.classList.add('show');
