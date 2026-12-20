@@ -877,14 +877,14 @@ function bfs6(rule,k,startCode,wantPath){
 }
 const codeOf=st=>{let c=0;st.forEach((p,i)=>p.forEach(d=>c+=i*P3[d-1]));return c};
 const parCache={};
-function parFor(rule,k){const key=rule+k;if(parCache[key]===undefined)parCache[key]=rule==='adjacent'?P3[k]-1:rule==='flip'?2**(k+1)-2:rule==='flipcolor'?bfs6(rule,k,0,false):bfs(rule,k,0,false);return parCache[key]}
+function parFor(rule,k){const key=rule+k;if(parCache[key]===undefined)parCache[key]=rule==='adjacent'?P3[k]-1:rule==='flip'?2**(k+1)-2:rule==='flipcolor'?(k===9?1954:bfs6(rule,k,0,false)):bfs(rule,k,0,false);return parCache[key]}
 /* ---- solution player: step, rewind, play at a chosen speed ---- */
 const SPEEDS=[1,2,4],SPEED_NAMES=['Slow','Medium','Fast'];
 const PLAY_ICON='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 4v16l13-8z" fill="currentColor"/></svg>',PAUSE_ICON='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor"/></svg>';
 function startSolve(){
   if(won||run||pz||bm||solving)return;
   sel=null;
-  const steps=vr?((isFlip(vr.rule)?bfs6(vr.rule,n,code6(pegs,ori),true):bfs(vr.rule,n,codeOf(pegs),true))||[]):solveFrom();
+  const steps=vr?((isFlip(vr.rule)?(n>=9?flipSolve(vr.rule,n,code6(pegs,ori)):bfs6(vr.rule,n,code6(pegs,ori),true)):bfs(vr.rule,n,codeOf(pegs),true))||[]):solveFrom();
   if(!steps.length)return;
   solving={steps,idx:0,base:pegs.map(p=>p.slice()),baseOri:ori.slice(),baseMoves:moves,baseHistory:history.slice(),last:null,tick:null,speed:0,pausedAt:Date.now()};
   clearInterval(timer);
@@ -1000,7 +1000,7 @@ $('shClose').onclick=()=>$('shareSheet').classList.remove('show');
 $('shareSheet').addEventListener('pointerdown',e=>{if(e.target===$('shareSheet'))$('shareSheet').classList.remove('show')});
 /* ---- variants ---- */
 const VMIN=3,VMAX=10;
-const vmax=r=>isFlip(r)?8:VMAX;   // 6 states per disk: past 8 disks the solver gets too slow on phones
+const vmax=r=>r==='flip'?8:r==='flipcolor'?9:VMAX;   // 6 states per disk: Flip stops at 8; Flip + colours has far fewer legal positions, so it can go to 9
 const VR={
   adjacent:{name:'Neighbours only',card:'Only to the rod next door: 1 ↔ 2 ↔ 3. Never straight from 1 to 3.',rule:'Disks may only move to a neighbouring rod: 1 ↔ 2 and 2 ↔ 3. Never straight from 1 to 3.',ico:'<svg viewBox="0 0 56 40" class="ico"><path d="M6 20h44M14 12l-8 8 8 8M42 12l8 8-8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="28" cy="20" r="4" fill="currentColor"/></svg>'},
   oneway:{name:'One-way',card:'Disks only travel clockwise: 1 → 2 → 3 → 1.',rule:'Disks only travel clockwise: 1 → 2 → 3 → 1. Every rod sends to the next one.',ico:'<svg viewBox="0 0 56 40" class="ico"><path d="M12 30A16 13 0 1 1 44 30" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M38 24l6 6 6-6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>'},
@@ -1221,7 +1221,7 @@ let pzRule='classic';
 try{const s=localStorage.getItem('hanoi-pzRule');if(PZ_RULES_P.includes(s))pzRule=s}catch(e){}
 // distances to the goal (all on rod 3, all up) from every flip position; moves are reversible, so search out from the goal
 function flipDist(rule,k){
-  const size=P6[k],goal=2*(P6[k]-1)/5,base=hasColor(rule)?'color':'classic',dist=new Int32Array(size).fill(-1),q=new Int32Array(size);
+  const size=P6[k],goal=2*(P6[k]-1)/5,base=hasColor(rule)?'color':'classic',dist=new Int16Array(size).fill(-1),q=new Int32Array(size);   // distances stay under 32k up to 9 disks
   let h=0,tl=0;dist[goal]=0;q[tl++]=goal;const t=[0,0,0],to=[0,0,0];
   while(h<tl){const sc=q[h++];t[0]=t[1]=t[2]=0;let x=sc;
     for(let d=1;d<=k;d++){const v=x%6;x=(x-v)/6;const p=v%3;if(!t[p]){t[p]=d;to[p]=v>=3?1:0}}
@@ -1229,6 +1229,23 @@ function flipDist(rule,k){
       for(let b=0;b<3;b++){if(b===a||!legalFor(base,a,b,d,t[b]))continue;
         const ns=sc+(b-a+(to[a]?-3:3))*P6[d-1];if(dist[ns]<0){dist[ns]=dist[sc]+1;q[tl++]=ns}}}}
   return dist;
+}
+// big flip boards: walk downhill on the distance-to-goal table instead of storing a parent for every position (much less memory)
+function flipSolve(rule,k,code){
+  const dist=flipDist(rule,k),base=hasColor(rule)?'color':'classic',out=[],t=[0,0,0],to=[0,0,0];
+  if(dist[code]<0)return null;
+  let c=code;
+  while(dist[c]>0){
+    t[0]=t[1]=t[2]=0;let x=c;
+    for(let d=1;d<=k;d++){const v=x%6;x=(x-v)/6;const p=v%3;if(!t[p]){t[p]=d;to[p]=v>=3?1:0}}
+    let next=-1;
+    for(let a=0;a<3&&next<0;a++){const d=t[a];if(!d)continue;
+      for(let b=0;b<3;b++){if(b===a||!legalFor(base,a,b,d,t[b]))continue;
+        const ns=c+(b-a+(to[a]?-3:3))*P6[d-1];if(dist[ns]===dist[c]-1){next=ns;out.push([a,b]);break}}}
+    if(next<0)return null;
+    c=next;
+  }
+  return out;
 }
 const decode6=(code,k)=>{const start=[[],[],[]],ori=new Array(k+1).fill(0),pos=[0];let x=code;
   for(let d=1;d<=k;d++){const v=x%6;x=(x-v)/6;pos.push(v%3);ori[d]=v>=3?1:0}
