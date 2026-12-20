@@ -44,6 +44,14 @@ h1{font:800 clamp(24px,6.6vw,46px)/1.05 "Baloo 2",system-ui,sans-serif;margin:0;
 .stat span{font-size:13px;color:var(--mute)}
 .board{position:relative;flex:1 1 auto;min-height:0;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:18px 10px 0;user-select:none;touch-action:manipulation;outline:none;box-shadow:0 18px 40px -26px #0007}
 .board:focus-visible{box-shadow:0 0 0 2px color-mix(in srgb,var(--ink) 22%,transparent)}
+.countdown{position:absolute;inset:0;display:none;place-items:center;z-index:3;pointer-events:none;font-size:clamp(72px,24vw,150px);font-weight:800;line-height:1;color:var(--ink)}
+.countdown.on{display:grid}
+.countdown b{animation:cdIn .65s ease-out both}
+.countdown.go b{color:var(--acc);animation:cdGo .6s ease-out both}
+@keyframes cdIn{0%{transform:scale(1.7);opacity:0}30%{transform:scale(1);opacity:1}100%{transform:scale(.92);opacity:.85}}
+@keyframes cdGo{0%{transform:scale(.8);opacity:0}25%{transform:scale(1.1);opacity:1}100%{transform:scale(1.25);opacity:0}}
+@media(prefers-reduced-motion:reduce){.countdown b,.countdown.go b{animation:none}}
+body.counting #pegs .disk{visibility:hidden}
 .pegs{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;position:relative;z-index:1}
 .peg{position:relative;display:flex;flex-direction:column-reverse;align-items:center;cursor:pointer;border-radius:14px 14px 0 0;padding-top:46px;transition:background .15s}
 .peg::before{content:"";position:absolute;bottom:0;left:50%;width:10px;margin-left:-5px;top:30px;border-radius:6px 6px 0 0;background:linear-gradient(90deg,var(--rod),var(--baseHi) 45%,var(--rod));z-index:0}
@@ -296,6 +304,7 @@ body.vr .controls button{flex:1 1 28%}
 
   <div class="board" id="board" tabindex="0" aria-label="Game board. Use 1, 2, 3 or arrow keys to choose a rod, Space to pick up or drop.">
     <div class="pegs" id="pegs"></div>
+    <div class="countdown" id="countdown" aria-hidden="true"></div>
     <div class="tutorBadge" id="tutorBadge" hidden></div>
     <div class="base"></div>
     <div class="win" id="win" role="dialog" aria-live="polite">
@@ -373,7 +382,7 @@ body.vr .controls button{flex:1 1 28%}
       </div>
     </div>
     <div class="view" id="viewSpeed" hidden>
-      <p class="srIntro">Pick your finish line. You'll solve every level from 3 disks up to it, back to back, and the clock never stops. It starts on your first move.</p>
+      <p class="srIntro">Pick your finish line. You'll solve every level from 3 disks up to it, back to back, and the clock never stops. It starts after a 3, 2, 1 countdown.</p>
       <div class="levels" id="targets"></div>
       <div class="startFoot">
         <span>Lowest total time wins</span>
@@ -630,7 +639,7 @@ function doMove(a,b,record=true){
 }
 
 function select(i){
-  if(won||solving||(bm&&bm.lock))return;
+  if(won||solving||(bm&&bm.lock)||(run&&run.counting))return;
   if(sel===null){
     if(!pegs[i].length){reject(i,'That rod is empty — pick one with a disk.');return}
     sel=i;say(`Picked up disk ${pegs[i][pegs[i].length-1]}. Choose a rod to drop it on.`);render();return;
@@ -685,9 +694,29 @@ function startRun(spec){
   $('win').classList.remove('show');
   loadStep();
   syncHash();
-  say(spec.kind==='variant'?`Speedrun: ${VR[spec.rule].name}, 3 → ${spec.target}. ${VR_SHORT[spec.rule]}`:(spec.kind==='puzzle'?`Speedrun: puzzle #${spec.i+1}. Stack every disk on the Goal rod, fast!`+(spec.rule&&spec.rule!=='classic'?' '+VR_SHORT[spec.rule]:''):`Speedrun: ${runName(spec)}. Clock starts on your first move.`));
   render();
   boardEl.focus({preventScroll:true});
+  runCountdown(spec.kind==='variant'?`Go! ${VR[spec.rule].name}, 3 → ${spec.target}. ${VR_SHORT[spec.rule]}`:(spec.kind==='puzzle'?`Go! Puzzle #${spec.i+1}: stack every disk on the Goal rod.`+(spec.rule&&spec.rule!=='classic'?' '+VR_SHORT[spec.rule]:''):`Go! ${runName(spec)}.`));
+}
+// 3.. 2.. 1.. Go! The board stays hidden and moves are blocked until Go, when the clock starts
+const COUNT_STEP=750;
+function runCountdown(goMsg){
+  const el=$('countdown'),r=run;
+  r.counting=true;document.body.classList.add('counting');
+  const show=t=>{el.className='countdown on';el.innerHTML=`<b>${t}</b>`};
+  let c=3;show(c);say(`Speedrun starting: ${runName(r)}. Get ready… 3`);
+  r.cd=setInterval(()=>{
+    if(run!==r)return clearInterval(r.cd);
+    c--;
+    if(c>0){show(c);say(String(c));return}
+    clearInterval(r.cd);
+    r.counting=false;document.body.classList.remove('counting');
+    el.className='countdown on go';el.innerHTML='<b>Go!</b>';
+    r.t0=r.lvlStart=Date.now();
+    clearInterval(timer);timer=setInterval(()=>$('time').textContent=fmtMs(runMs()),100);
+    say(goMsg);
+    r.cdHide=setTimeout(()=>{if(run===r){el.className='countdown';el.innerHTML=''}},600);
+  },COUNT_STEP);
 }
 function runLevelDone(){
   const now=Date.now(),split=now-run.lvlStart,st=run.steps[run.k];
@@ -1196,7 +1225,7 @@ function routeHash(){
   return false;
 }
 window.addEventListener('hashchange',routeHash);
-function clearModes(){run=null;pz=null;vr=null;if(bm){clearTimeout(bm.wait);bm=null}document.body.classList.remove('sr','pz','vr','bm');$('levelsBtn').textContent='Levels'}
+function clearModes(){if(run){clearInterval(run.cd);clearTimeout(run.cdHide)}document.body.classList.remove('counting');$('countdown').className='countdown';$('countdown').innerHTML='';run=null;pz=null;vr=null;if(bm){clearTimeout(bm.wait);bm=null}document.body.classList.remove('sr','pz','vr','bm');$('levelsBtn').textContent='Levels'}
 function startVariant(rule,k){
   stopSolve();clearInterval(timer);clearModes();
   vr={rule,par:parFor(rule,k)};
@@ -1342,7 +1371,7 @@ function renderPzList(k){
     }).join('');
     $('pzTitle').textContent=`${k} disks${rn}`;
     $('pzSub').textContent=`Speedrun · ${recs}/${ps.length} records`;
-    $('pzFoot').textContent='Fastest time wins. The clock starts on your first move.';
+    $('pzFoot').textContent='Fastest time wins. The clock starts after a 3, 2, 1 countdown.';
     return;
   }
   {$('pzFoot').textContent='★★★ par · ★★ within 1.5× par · ★ solved';
