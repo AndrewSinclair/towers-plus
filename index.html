@@ -54,6 +54,12 @@ h1{font:800 clamp(24px,6.6vw,46px)/1.05 "Baloo 2",system-ui,sans-serif;margin:0;
 background:linear-gradient(180deg,color-mix(in srgb,var(--c) 70%,#fff) 0,var(--c) 38%,color-mix(in srgb,var(--c) 75%,#000) 100%);
 box-shadow:inset 0 -2px 0 #0002,0 2px 3px #0003;display:flex;align-items:center;justify-content:center;font:800 clamp(7px,calc(var(--h) * .8),18px)/1 "Baloo 2",sans-serif;color:var(--t);font-variant-numeric:tabular-nums;transition:transform .18s cubic-bezier(.3,1.4,.5,1)}
 .disk.lifted{transform:translateY(-28px);box-shadow:0 14px 14px -6px #0005}
+/* flip variants: an upside-down disk shows its striped underside and a ▼ */
+.disk.down{background:linear-gradient(0deg,color-mix(in srgb,var(--c) 70%,#fff) 0,var(--c) 38%,color-mix(in srgb,var(--c) 60%,#000) 100%);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c) 55%,#000),0 2px 3px #0003}
+.disk.down::before{content:"";position:absolute;inset:0;border-radius:inherit;background:repeating-linear-gradient(-45deg,#0000 0 5px,#0000002e 5px 9px);pointer-events:none}
+.disk .dn{margin-right:.2em;font-size:.75em}
+.disk.flip{animation:flipx .4s ease-out}
+@keyframes flipx{0%{transform:translateY(-16px) scaleY(-1)}50%{transform:translateY(-8px) scaleY(.1)}100%{transform:none}}
 .base{flex:none;height:22px;margin:0 -10px;border-radius:0 0 22px 22px;background:linear-gradient(180deg,var(--baseHi),var(--base))}
 .shake{animation:shake .32s}
 @keyframes shake{25%{transform:translateX(-6px)}50%{transform:translateX(6px)}75%{transform:translateX(-3px)}}
@@ -248,6 +254,7 @@ body.vr .controls button{flex:1 1 28%}
 .rcard strong{font:800 20px/1.1 "Baloo 2",sans-serif}
 .rcard strong small{font:700 13px Nunito,sans-serif;color:var(--mute);margin-left:6px}
 .rcard span{font-size:14px;font-weight:600;color:var(--mute);line-height:1.3}
+@media (max-height:780px) and (orientation:portrait){.ruleList{gap:6px}.rcard{padding:4px 12px}.rcard strong{font-size:18px}.rcard span{font-size:13px;line-height:1.25}.rcard .ico{width:46px}}
 .rcard.done{background:color-mix(in srgb,#f3c623 9%,var(--panel))}
 .vtip{position:absolute;top:22px;left:50%;transform:translateX(-50%);padding:1px 8px;border-radius:99px;background:var(--line);font:700 12px/1.4 Nunito,sans-serif;color:var(--ink);white-space:nowrap;z-index:2}
 .peg.tipped{padding-top:62px}.peg.tipped::before{top:46px}
@@ -264,6 +271,7 @@ body.vr .controls button{flex:1 1 28%}
 .mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;width:72%;max-width:96px;height:28px;border-bottom:3px solid var(--rod);margin-bottom:3px;flex:none}
 .mini i{display:flex;flex-direction:column-reverse;align-items:center;gap:1px}
 .mini b{display:block;border-radius:2px;background:var(--mute);opacity:.75}
+.mini b.dn{background:var(--acc);opacity:1}
 .win .inner{max-height:100%;overflow:auto;width:min(460px,100%)}
 @media (orientation:landscape) and (max-height:560px){.splits{grid-template-columns:repeat(3,minmax(0,1fr));width:min(520px,100%);font-size:13px}.win .inner{width:min(560px,100%)}}
 @media(prefers-reduced-motion:reduce){.disk,.peg{transition:none}.shake{animation:none}}
@@ -463,8 +471,9 @@ const COLORS=['#e2462c','#f08a24','#f3c623','#5cb85c','#2a9d8f','#3a7bd5','#7b5a
 const TEXT=['#fff','#2a1d14','#2a1d14','#1c2a14','#fff','#fff','#fff','#fff'];
 const TRI=['#e2462c','#2f9e5b','#3a7bd5'],TRI_NAME=['red','green','blue'];
 const triOf=d=>(d-1)%3;
+const hasColor=r=>r==='color'||r==='flipcolor',isFlip=r=>r==='flip'||r==='flipcolor';
 const diskColor=d=>{
-  if(vr&&vr.rule==='color')return [TRI[triOf(d)],'#fff'];
+  if(vr&&hasColor(vr.rule))return [TRI[triOf(d)],'#fff'];
   if(n<=8)return [COLORS[d-1],TEXT[d-1]];
   const h=Math.round(8+(d-1)*330/(n-1));
   const light=h>35&&h<190;
@@ -472,7 +481,9 @@ const diskColor=d=>{
 };
 const $=id=>document.getElementById(id);
 const pegsEl=$('pegs'),boardEl=$('board'),msgEl=$('msg'),nSel=$('n');
-let run=null,pz=null,vr=null,bm=null,pzEnd=null,n=3,pegs,sel=null,cursor=0,moves=0,history=[],t0=null,timer=null,solving=null,won=false,drag=null;
+let run=null,pz=null,vr=null,bm=null,pzEnd=null,n=3,pegs,sel=null,cursor=0,moves=0,history=[],t0=null,timer=null,solving=null,won=false,drag=null,ori=[],flipAnim=0;
+// ori[d]: 1 when disk d is upside down (flip variants only)
+const flipNow=()=>!!(vr&&isFlip(vr.rule)),downCount=()=>ori.slice(1,n+1).filter(Boolean).length;
 
 for(let i=3;i<=16;i++)nSel.insertAdjacentHTML('beforeend',`<option value="${i}">${i} disks</option>`);
 try{const s=+localStorage.getItem('hanoi-n');if(s>=3&&s<=16)n=s}catch(e){}
@@ -495,6 +506,7 @@ function newGame(){
   stopSolve();
   if(pz)pegs=pz.start.map(p=>p.slice());
   else{pegs=[[],[],[]];for(let d=n;d>=1;d--)pegs[0].push(d)}
+  ori=pz&&pz.ori?pz.ori.slice():new Array(n+1).fill(0);
   sel=null;moves=0;history=[];won=false;t0=null;pzEnd=null;clearInterval(timer);
   $('win').classList.remove('show');
   tutorUsed=tutorOn&&vr&&vr.rule==='color';
@@ -513,7 +525,7 @@ function render(){
   pegsEl.classList.toggle('holding',sel!==null);
   pegsEl.innerHTML=pegs.map((p,i)=>{
     const cls=['peg'];
-    if(i===2){cls.push('goal');if(p.length===n)cls.push('done')}
+    if(i===2){cls.push('goal');if(p.length===n&&!downCount())cls.push('done')}
     if(sel===i)cls.push('src');
     if(vr&&(vr.rule==='oneway'||vr.rule==='adjacent'))cls.push('tipped');
     if(i===cursor&&boardEl.dataset.kb)cls.push('cursor');
@@ -521,12 +533,13 @@ function render(){
     if(lm&&lm[0]===i)cls.push('from');
     const disks=p.map((d,j)=>{
       const width=30+70*(d/n);
-      const lifted=(sel===i&&j===p.length-1?' lifted':'')+(lm&&lm[1]===i&&j===p.length-1?' moved':'');
+      const lifted=(sel===i&&j===p.length-1?' lifted':'')+(lm&&lm[1]===i&&j===p.length-1?(flipNow()?' flip':' moved'):d===flipAnim?' flip':'')+(ori[d]?' down':'');
       const [c,t]=diskColor(d);
-      return `<div class="disk${lifted}" style="--c:${c};--t:${t};--h:${H}px;--g:${gap}px;width:${width}%" data-d="${d}" aria-label="Disk ${d}">${d}</div>`;
+      return `<div class="disk${lifted}" style="--c:${c};--t:${t};--h:${H}px;--g:${gap}px;width:${width}%" data-d="${d}" aria-label="Disk ${d}${ori[d]?', upside down':''}">${ori[d]?'<span class="dn" aria-hidden="true">▼</span>':''}${d}</div>`;
     }).join('');
     return `<div class="${cls.join(' ')}" data-i="${i}" role="button" aria-label="Rod ${i+1}${i===2?' (goal)':''}, ${p.length} disks"><span class="tag">${i+1}${i===2?'<b class="goalTag">Goal</b>':''}</span>${vr&&vr.rule==='oneway'?`<span class="vtip">→ ${(i+1)%3+1}</span>`:vr&&vr.rule==='adjacent'?`<span class="vtip">${i===1?'↔ 1, 3':'↔ 2'}</span>`:''}${disks}</div>`;
   }).join('');
+  flipAnim=0;
   $('gameSub').textContent=bm?'Make the best move towards the Goal rod.':pz?'Goal: stack every disk on the Goal rod.':'Goal: move the stack to the Goal rod.';
   $('moves').textContent=moves.toLocaleString();
   const minEl=$('min'),bestEl=$('best');
@@ -579,7 +592,7 @@ function whyNot(a,b){
   if(rule==='adjacent'&&Math.abs(a-b)!==1)return `Neighbours only: rods ${a+1} and ${b+1} aren't next to each other.`;
   if(rule==='oneway'&&b!==(a+1)%3)return `One-way — rod ${a+1} can only send disks to rod ${(a+1)%3+1}.`;
   if(dst!==undefined&&top>dst)return `Not allowed — disk ${top} is bigger than disk ${dst}.`;
-  if(rule==='color'&&dst!==undefined&&triOf(top)===triOf(dst))return `Not allowed: disks ${top} and ${dst} are both ${TRI_NAME[triOf(top)]}.`;
+  if(hasColor(rule)&&dst!==undefined&&triOf(top)===triOf(dst))return `Not allowed: disks ${top} and ${dst} are both ${TRI_NAME[triOf(top)]}.`;
   return '';
 }
 function canMove(a,b){return whyNot(a,b)===''}
@@ -606,6 +619,7 @@ function toggleTutor(){
 
 function doMove(a,b,record=true){
   pegs[b].push(pegs[a].pop());
+  if(flipNow()){const d=pegs[b][pegs[b].length-1];ori[d]^=1;flipAnim=d}
   moves++;
   if(record)history.push([a,b]);
   if(run){
@@ -652,8 +666,9 @@ const stepLabel=st=>st.i!==undefined?'#'+(st.i+1):st.n+' disks';
 function loadStep(){
   const st=run.steps[run.k];
   pz=null;vr=null;n=st.n;
-  if(run.kind==='puzzle'){const rl=run.rule||'classic',p=puzzlesFor(st.n,rl)[st.i];pz={n:st.n,i:st.i,rule:rl,start:p.start,par:p.par};if(rl!=='classic')vr={rule:rl,par:p.par};pegs=p.start.map(q=>q.slice())}
+  if(run.kind==='puzzle'){const rl=run.rule||'classic',p=puzzlesFor(st.n,rl)[st.i];pz={n:st.n,i:st.i,rule:rl,start:p.start,par:p.par,ori:p.ori};if(rl!=='classic')vr={rule:rl,par:p.par};pegs=p.start.map(q=>q.slice())}
   else{if(run.kind==='variant')vr={rule:run.rule,par:parFor(run.rule,st.n)};pegs=[[],[],[]];for(let d=n;d>=1;d--)pegs[0].push(d)}
+  ori=pz&&pz.ori?pz.ori.slice():new Array(n+1).fill(0);
   sel=null;moves=0;history=[];won=false;
 }
 function startRun(spec){
@@ -734,7 +749,7 @@ function variantDone(){
   $('winText').textContent=`${VR[vr.rule].name}: ${moves.toLocaleString()} moves (par ${vr.par.toLocaleString()}) in ${fmt(secs)}.`+(tutorUsed?' Tutor mode was on, so this score isn\'t saved.':isBest?(prev?' New personal best.':''):` Your best is ${prev.moves.toLocaleString()}.`);
   setShare(`I beat ${VR[vr.rule].name} with ${n} disks in Towers+ in ${moves.toLocaleString()} moves (par ${vr.par.toLocaleString()}) and ${fmt(secs)}.`,isBest,currentHash());
   $('splits').hidden=true;
-  const more=n<VMAX;
+  const more=n<vmax(vr.rule);
   $('harder').style.display=more?'':'none';$('harder').textContent=`Add a disk (${n+1})`;
   $('again').style.display='';$('again').classList.toggle('solo',!more);$('again').textContent='Retry';
   $('toLevels').textContent='Variants menu';
@@ -745,6 +760,7 @@ function variantDone(){
 }
 function checkWin(){
   if(pegs[2].length!==n)return;
+  if(flipNow()&&downCount()){const k=downCount();say(`Every disk is on the Goal rod, but ${k===1?'one is':k+' are'} still upside down. Keep going!`,'bad');return}
   if(run)return runLevelDone();
   if(pz)return puzzleDone();
   if(vr)return variantDone();
@@ -772,6 +788,7 @@ function undo(){
   const [a,b]=history.pop(),d=pegs[b][pegs[b].length-1];
   const was=pegsEl.querySelector(`.disk[data-d="${d}"]`),from=was&&was.getBoundingClientRect();
   pegs[a].push(pegs[b].pop());sel=null;
+  if(flipNow())ori[d]^=1;
   if(tutorActive()){moves=Math.max(0,moves-1);say('Undone. Tutor mode takes the move back too.')}
   else{moves++;say('Undid last move (undo still counts as a move).')}
   render();tutorBadge(false);
@@ -835,25 +852,48 @@ function bfs(rule,k,startCode,wantPath){
   const out=[];for(let c=goal;c!==startCode;c=par[c])out.push([Math.floor(mv[c]/3),mv[c]%3]);
   return out.reverse();
 }
+// flip variants: each disk has 6 states (rod + 3 if upside down), so codes are base 6
+const P6=[];for(let i=0,v=1;i<=10;i++,v*=6)P6.push(v);
+const code6=(st,o)=>{let c=0;st.forEach((p,i)=>p.forEach(d=>c+=(i+3*o[d])*P6[d-1]));return c};
+function bfs6(rule,k,startCode,wantPath){
+  const size=P6[k],goal=2*(P6[k]-1)/5,base=hasColor(rule)?'color':'classic';
+  const dist=new Int32Array(size).fill(-1),q=new Int32Array(size);
+  const par=wantPath?new Int32Array(size):null,mv=wantPath?new Int8Array(size):null;
+  let h=0,tl=0;dist[startCode]=0;q[tl++]=startCode;
+  const t=[0,0,0],to=[0,0,0];
+  while(h<tl){
+    const sc=q[h++];if(sc===goal)break;
+    t[0]=t[1]=t[2]=0;let x=sc;
+    for(let d=1;d<=k;d++){const v=x%6;x=(x-v)/6;const p=v%3;if(!t[p]){t[p]=d;to[p]=v>=3?1:0}}
+    for(let a=0;a<3;a++){const d=t[a];if(!d)continue;
+      for(let b=0;b<3;b++){if(b===a||!legalFor(base,a,b,d,t[b]))continue;
+        const ns=sc+(b-a+(to[a]?-3:3))*P6[d-1];
+        if(dist[ns]<0){dist[ns]=dist[sc]+1;q[tl++]=ns;if(par){par[ns]=sc;mv[ns]=a*3+b}}}}
+  }
+  if(dist[goal]<0)return null;
+  if(!wantPath)return dist[goal];
+  const out=[];for(let c=goal;c!==startCode;c=par[c])out.push([Math.floor(mv[c]/3),mv[c]%3]);
+  return out.reverse();
+}
 const codeOf=st=>{let c=0;st.forEach((p,i)=>p.forEach(d=>c+=i*P3[d-1]));return c};
 const parCache={};
-function parFor(rule,k){const key=rule+k;if(parCache[key]===undefined)parCache[key]=rule==='adjacent'?P3[k]-1:bfs(rule,k,0,false);return parCache[key]}
+function parFor(rule,k){const key=rule+k;if(parCache[key]===undefined)parCache[key]=rule==='adjacent'?P3[k]-1:rule==='flip'?2**(k+1)-2:rule==='flipcolor'?bfs6(rule,k,0,false):bfs(rule,k,0,false);return parCache[key]}
 /* ---- solution player: step, rewind, play at a chosen speed ---- */
 const SPEEDS=[1,2,4],SPEED_NAMES=['Slow','Medium','Fast'];
 const PLAY_ICON='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 4v16l13-8z" fill="currentColor"/></svg>',PAUSE_ICON='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor"/></svg>';
 function startSolve(){
   if(won||run||pz||bm||solving)return;
   sel=null;
-  const steps=vr?(bfs(vr.rule,n,codeOf(pegs),true)||[]):solveFrom();
+  const steps=vr?((isFlip(vr.rule)?bfs6(vr.rule,n,code6(pegs,ori),true):bfs(vr.rule,n,codeOf(pegs),true))||[]):solveFrom();
   if(!steps.length)return;
-  solving={steps,idx:0,base:pegs.map(p=>p.slice()),baseMoves:moves,baseHistory:history.slice(),last:null,tick:null,speed:0,pausedAt:Date.now()};
+  solving={steps,idx:0,base:pegs.map(p=>p.slice()),baseOri:ori.slice(),baseMoves:moves,baseHistory:history.slice(),last:null,tick:null,speed:0,pausedAt:Date.now()};
   clearInterval(timer);
   $('controls').hidden=true;$('player').hidden=false;
   pUpdate();
   pPlay(true);
 }
-function pApply(){const [a,b]=solving.steps[solving.idx];pegs[b].push(pegs[a].pop());solving.idx++;solving.last=[a,b]}
-function pUnapply(){solving.idx--;const [a,b]=solving.steps[solving.idx];pegs[a].push(pegs[b].pop());solving.last=solving.idx?solving.steps[solving.idx-1]:null}
+function pApply(){const [a,b]=solving.steps[solving.idx];pegs[b].push(pegs[a].pop());if(flipNow())ori[pegs[b][pegs[b].length-1]]^=1;solving.idx++;solving.last=[a,b]}
+function pUnapply(){solving.idx--;const [a,b]=solving.steps[solving.idx];pegs[a].push(pegs[b].pop());if(flipNow())ori[pegs[a][pegs[a].length-1]]^=1;solving.last=solving.idx?solving.steps[solving.idx-1]:null}
 function pUpdate(){
   const S=solving,L=S.steps.length;
   moves=S.baseMoves+S.idx;
@@ -864,7 +904,7 @@ function pUpdate(){
   $('pBack').disabled=$('pStart').disabled=S.idx===0;$('pFwd').disabled=$('pEnd').disabled=S.idx===L;
   $('pPlay').innerHTML=S.tick?PAUSE_ICON:PLAY_ICON;$('pPlay').setAttribute('aria-label',S.tick?'Pause':'Play');
   if(S.idx===0)say(`Solution: ${L.toLocaleString()} moves from here. Press play or step through.`);
-  else{const [a,b]=S.last,d=pegs[b][pegs[b].length-1];say(`Move ${S.idx.toLocaleString()} of ${L.toLocaleString()}: disk ${d}, rod ${a+1} → rod ${b+1}`+(S.idx===L?' — solved!':''),S.idx===L?'good':'')}
+  else{const [a,b]=S.last,d=pegs[b][pegs[b].length-1];say(`Move ${S.idx.toLocaleString()} of ${L.toLocaleString()}: disk ${d}, rod ${a+1} → rod ${b+1}`+(flipNow()?(ori[d]?', lands upside down':', lands right way up'):'')+(S.idx===L?' — solved!':''),S.idx===L?'good':'')}
 }
 function pPause(){if(solving&&solving.tick){clearInterval(solving.tick);solving.tick=null}}
 function pPlay(on){
@@ -881,13 +921,13 @@ function pStep(dir){if(!solving)return;pPause();if(dir>0&&solving.idx<solving.st
   let fly=null;
   if(dir<0&&solving.idx>0){const b=solving.steps[solving.idx-1][1],d=pegs[b][pegs[b].length-1],el=pegsEl.querySelector(`.disk[data-d="${d}"]`);if(el)fly=[d,el.getBoundingClientRect()];pUnapply()}
   pUpdate();if(fly)flyDisk(fly[0],fly[1])}
-function pJump(toEnd){if(!solving)return;pPause();const S=solving;if(toEnd)while(S.idx<S.steps.length)pApply();else{pegs=S.base.map(p=>p.slice());S.idx=0;S.last=null}pUpdate()}
+function pJump(toEnd){if(!solving)return;pPause();const S=solving;if(toEnd)while(S.idx<S.steps.length)pApply();else{pegs=S.base.map(p=>p.slice());ori=S.baseOri.slice();S.idx=0;S.last=null}pUpdate()}
 function pSpeed(d){if(!solving)return;const S=solving,was=!!S.tick;S.speed=Math.max(0,Math.min(SPEEDS.length-1,S.speed+d));if(was)pPlay(true);else pUpdate()}
 // leave the player and put the board back exactly where the player left it
 function pDone(){
   if(!solving)return;
   const S=solving;
-  pegs=S.base.map(p=>p.slice());moves=S.baseMoves;history=S.baseHistory;
+  pegs=S.base.map(p=>p.slice());ori=S.baseOri.slice();moves=S.baseMoves;history=S.baseHistory;
   if(t0)t0+=Date.now()-S.pausedAt;
   stopSolve();
   if(t0)timer=setInterval(()=>$('time').textContent=pz?fmtMs(Date.now()-t0):fmt(elapsed()),pz?100:1000);
@@ -960,26 +1000,30 @@ $('shClose').onclick=()=>$('shareSheet').classList.remove('show');
 $('shareSheet').addEventListener('pointerdown',e=>{if(e.target===$('shareSheet'))$('shareSheet').classList.remove('show')});
 /* ---- variants ---- */
 const VMIN=3,VMAX=10;
+const vmax=r=>isFlip(r)?8:VMAX;   // 6 states per disk: past 8 disks the solver gets too slow on phones
 const VR={
-  adjacent:{name:'Neighbours only',rule:'Disks may only move to a neighbouring rod: 1 ↔ 2 and 2 ↔ 3. Never straight from 1 to 3.',ico:'<svg viewBox="0 0 56 40" class="ico"><path d="M6 20h44M14 12l-8 8 8 8M42 12l8 8-8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="28" cy="20" r="4" fill="currentColor"/></svg>'},
-  oneway:{name:'One-way',rule:'Disks only travel clockwise: 1 → 2 → 3 → 1. Every rod sends to the next one.',ico:'<svg viewBox="0 0 56 40" class="ico"><path d="M12 30A16 13 0 1 1 44 30" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M38 24l6 6 6-6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>'},
-  color:{name:'Three colours',rule:'Disks are red, green and blue in turn. As well as the size rule, a disk may never land on one of its own colour. Bites from 4 disks up.',ico:'<svg viewBox="0 0 56 40" class="ico"><rect x="4" y="27" width="48" height="9" rx="4.5" fill="#3a7bd5"/><rect x="10" y="16" width="36" height="9" rx="4.5" fill="#2f9e5b"/><rect x="16" y="5" width="24" height="9" rx="4.5" fill="#e2462c"/></svg>'}
+  adjacent:{name:'Neighbours only',card:'Only to the rod next door: 1 ↔ 2 ↔ 3. Never straight from 1 to 3.',rule:'Disks may only move to a neighbouring rod: 1 ↔ 2 and 2 ↔ 3. Never straight from 1 to 3.',ico:'<svg viewBox="0 0 56 40" class="ico"><path d="M6 20h44M14 12l-8 8 8 8M42 12l8 8-8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="28" cy="20" r="4" fill="currentColor"/></svg>'},
+  oneway:{name:'One-way',card:'Disks only travel clockwise: 1 → 2 → 3 → 1.',rule:'Disks only travel clockwise: 1 → 2 → 3 → 1. Every rod sends to the next one.',ico:'<svg viewBox="0 0 56 40" class="ico"><path d="M12 30A16 13 0 1 1 44 30" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M38 24l6 6 6-6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>'},
+  flip:{name:'Flip',rule:'Every move turns the disk over. Finish with every disk the right way up.',ico:'<svg viewBox="0 0 56 40" class="ico"><rect x="6" y="24" width="44" height="11" rx="5.5" fill="currentColor"/><path d="M13 18C17 5 39 5 43 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M36 15l7 3 2-7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>'},
+  flipcolor:{name:'Flip + colours',card:'Flip and Three colours at once. Finish all the right way up.',rule:'Flip and Three colours together: every move turns the disk over, a disk may never land on its own colour, and every disk must finish the right way up.',ico:'<svg viewBox="0 0 56 40" class="ico"><rect x="4" y="30" width="48" height="8" rx="4" fill="#3a7bd5"/><rect x="10" y="20" width="36" height="8" rx="4" fill="#2f9e5b"/><path d="M15 15C19 3 37 3 41 15" fill="none" stroke="#e2462c" stroke-width="3" stroke-linecap="round"/><path d="M34 12l7 3 2-7" fill="none" stroke="#e2462c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>'},
+  color:{name:'Three colours',card:'Red, green, blue in turn. A disk may never land on its own colour.',rule:'Disks are red, green and blue in turn. As well as the size rule, a disk may never land on one of its own colour. Bites from 4 disks up.',ico:'<svg viewBox="0 0 56 40" class="ico"><rect x="4" y="27" width="48" height="9" rx="4.5" fill="#3a7bd5"/><rect x="10" y="16" width="36" height="9" rx="4.5" fill="#2f9e5b"/><rect x="16" y="5" width="24" height="9" rx="4.5" fill="#e2462c"/></svg>'}
 };
-const VR_SHORT={adjacent:'Neighbouring rods only.',oneway:'Clockwise only: 1 → 2 → 3 → 1.',color:'Never on a disk of its own colour.'};
+const VR_SHORT={adjacent:'Neighbouring rods only.',oneway:'Clockwise only: 1 → 2 → 3 → 1.',color:'Never on a disk of its own colour.',flip:'Every move flips the disk over. Finish with all of them the right way up (upside-down disks are striped ▼).',flipcolor:'Every move flips the disk, and never on its own colour. Finish all the right way up (upside-down disks are striped ▼).'};
+for(const k of ['flip','flipcolor']){const v=VR[k];delete VR[k];VR[k]=v}   // list them after Three colours
 const vrKey=(rule,k)=>`hanoi-vr-${rule}-${k}`;
 function vrBest(rule,k){try{return JSON.parse(localStorage.getItem(vrKey(rule,k)))}catch(e){return null}}
 const vrStars=(par,b)=>!b?0:b.moves<=par?3:b.moves<=Math.ceil(par*1.5)?2:1;
 let vrView=null;
 function renderVrRules(){
   $('vrRules').innerHTML=Object.entries(VR).map(([key,v])=>{
-    let solved=0;for(let k=VMIN;k<=VMAX;k++)if(speedOn?srBestOf({kind:'variant',rule:key,target:k}):vrBest(key,k))solved++;
-    return `<button class="rcard${solved?' done':''}" data-rule="${key}">${v.ico}<strong>${v.name}<small>${speedOn?`${solved} run record${solved===1?'':'s'}`:`${solved}/${VMAX-VMIN+1} solved`}</small></strong><span>${v.rule}</span></button>`;
+    let solved=0;for(let k=VMIN;k<=vmax(key);k++)if(speedOn?srBestOf({kind:'variant',rule:key,target:k}):vrBest(key,k))solved++;
+    return `<button class="rcard${solved?' done':''}" data-rule="${key}">${v.ico}<strong>${v.name}<small>${speedOn?`${solved} run record${solved===1?'':'s'}`:`${solved}/${vmax(key)-VMIN+1} solved`}</small></strong><span>${v.card||v.rule}</span></button>`;
   }).join('');
 }
 function renderVrList(rule){
   let solved=0;
   if(speedOn){
-    $('vrList').innerHTML=Array.from({length:VMAX-VMIN+1},(_,j)=>{
+    $('vrList').innerHTML=Array.from({length:vmax(rule)-VMIN+1},(_,j)=>{
       const k=VMIN+j,rb=srBestOf({kind:'variant',rule,target:k}),lv=k-2;if(rb)solved++;
       return `<button class="lvl${rb?' done':''}" data-n="${k}" aria-label="Speedrun 3 to ${k} disks"><span class="num">${k}<small>disks</small></span><span class="bs">${lv} level${lv>1?'s':''}</span><span class="bs${rb?' rec':''}">${rb?fmtMs(rb.ms):'—'}</span></button>`;
     }).join('');
@@ -988,12 +1032,12 @@ function renderVrList(rule){
     $('vrRuleText').textContent=VR[rule].rule+' Run every level from 3 disks up to your pick.';
     return;
   }
-  $('vrList').innerHTML=Array.from({length:VMAX-VMIN+1},(_,j)=>{
+  $('vrList').innerHTML=Array.from({length:vmax(rule)-VMIN+1},(_,j)=>{
     const k=VMIN+j,par=parFor(rule,k),b=vrBest(rule,k),st=vrStars(par,b);if(b)solved++;
     return `<button class="lvl${b?' done':''}" data-n="${k}" aria-label="${k} disks, par ${par}"><span class="num">${k}<small>disks</small></span><span class="st">${'<b>★</b>'.repeat(st)}${'★'.repeat(3-st)}</span><span class="bs">${b?b.moves.toLocaleString()+' · par '+par.toLocaleString():'par '+par.toLocaleString()}</span></button>`;
   }).join('');
   $('vrTitle').textContent=VR[rule].name;$('vrFoot').textContent='★★★ par · ★★ within 1.5× par · ★ solved';
-  $('vrSub').textContent=`${solved}/${VMAX-VMIN+1} solved`;
+  $('vrSub').textContent=`${solved}/${vmax(rule)-VMIN+1} solved`;
   $('vrRuleText').textContent=VR[rule].rule;
 }
 function showVrRules(){vrView=null;$('vrRulesWrap').hidden=false;$('vrLevelsWrap').hidden=true;renderVrRules()}
@@ -1022,6 +1066,7 @@ function revAll(rule,k){
 }
 // classic twice as likely; disk counts chosen so plenty of positions need 250–500 moves
 const DAILY_POOL=[['classic',9],['classic',9],['adjacent',6],['oneway',6],['color',8]];
+const DAILY_POOL2=[...DAILY_POOL,['flipcolor',7]],DAILY_POOL2_FROM='2026-12-21';   // older dates keep the old pool, so past puzzles don't change
 const DAILY_MIN=250,DAILY_MAX=500,dailyCache={};
 const dateKey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const todayKey=()=>dateKey(new Date());
@@ -1031,7 +1076,14 @@ const ruleLabel=rule=>rule==='classic'?'Classic':VR[rule].name;
 function dailyFor(date){
   if(dailyCache[date])return dailyCache[date];
   const r=rng(hashStr('towers+ daily '+date));
-  const [rule,k]=DAILY_POOL[Math.floor(r()*DAILY_POOL.length)];
+  const pool=date>=DAILY_POOL2_FROM?DAILY_POOL2:DAILY_POOL;
+  const [rule,k]=pool[Math.floor(r()*pool.length)];
+  if(isFlip(rule)){
+    const rv=flipDist(rule,k);let code=-1;   // every flip position can reach the start, since moves are reversible
+    for(let t=0;t<200000;t++){const c=Math.floor(r()*P6[k]);if(rv[c]>=DAILY_MIN&&rv[c]<=DAILY_MAX){code=c;break}}
+    const {start,ori}=decode6(code,k);
+    return dailyCache[date]={date,rule,n:k,start,ori,par:rv[code]};
+  }
   const f=fwdAll(rule,k),rv=revAll(rule,k);
   let code=-1;
   for(let t=0;t<200000;t++){const c=Math.floor(r()*P3[k]);if(f[c]>=0&&rv[c]>=DAILY_MIN&&rv[c]<=DAILY_MAX){code=c;break}}
@@ -1053,8 +1105,8 @@ function openDaily(date){
   date=date||todayKey();sheetDate=date;
   const d=dailyFor(date);
   $('dTitle').textContent=date===todayKey()?`Daily puzzle · ${dateLabel(date)}`:`Daily puzzle · ${dateLabel(date)}`;
-  $('dMini').innerHTML=miniHTML(d.start,d.n,46,' big');
-  $('dDesc').textContent=`${ruleLabel(d.rule)}, ${d.n} disks. Par is ${d.par.toLocaleString()} moves.`+(d.rule==='classic'?'':' '+VR[d.rule].rule);
+  $('dMini').innerHTML=miniHTML(d.start,d.n,46,' big',d.ori);
+  $('dDesc').textContent=`${ruleLabel(d.rule)}, ${d.n} disks. Par is ${d.par.toLocaleString()} moves.`+(d.rule==='classic'?'':' '+(isFlip(d.rule)?VR_SHORT[d.rule].replace(/ \(.*\)/,'')+' Red in the preview means upside down.':VR[d.rule].rule));
   $('dMovesBest').textContent=dailyResult('moves',dailyBest(date,'moves'));
   $('dSpeedBest').textContent=dailyResult('speed',dailyBest(date,'speed'));
   $('dailySheet').classList.add('show');
@@ -1065,7 +1117,7 @@ function startDaily(date,mode){
   stopSolve();clearInterval(timer);clearModes();
   const d=dailyFor(date);
   vr=d.rule==='classic'?null:{rule:d.rule,par:d.par};
-  pz={n:d.n,i:-1,start:d.start,par:d.par,daily:{date,mode,rule:d.rule}};
+  pz={n:d.n,i:-1,start:d.start,par:d.par,ori:d.ori,daily:{date,mode,rule:d.rule}};
   document.body.classList.add('pz');
   $('levelsBtn').textContent='Menu';
   $('dailySheet').classList.remove('show');
@@ -1101,8 +1153,8 @@ $('dailySheet').addEventListener('pointerdown',e=>{if(e.target===$('dailySheet')
 // The link never carries a date, so it can't be used to open a future day's puzzle.
 // Older links that still contain a date are accepted, but the date in them is ignored.
 /* ---- links: every game has a #name, e.g. #level-7, #puzzle-5-3, #colours-5-speed ---- */
-const RULE_SLUG={adjacent:'neighbours',oneway:'oneway',color:'colours'};
-const SLUG_RULE={neighbours:'adjacent',neighbors:'adjacent',adjacent:'adjacent',oneway:'oneway',colours:'color',colors:'color',color:'color'};
+const RULE_SLUG={adjacent:'neighbours',oneway:'oneway',color:'colours',flip:'flip',flipcolor:'flipcolours'};
+const SLUG_RULE={neighbours:'adjacent',neighbors:'adjacent',adjacent:'adjacent',oneway:'oneway',colours:'color',colors:'color',color:'color',flip:'flip',flipcolours:'flipcolor',flipcolors:'flipcolor'};
 const slugPart=rule=>rule&&rule!=='classic'?RULE_SLUG[rule]+'-':'';
 function currentHash(){
   if(bm)return `#best-${slugPart(bm.rule)}${bm.n}`;
@@ -1127,7 +1179,7 @@ function routeHash(){
     const i=num(p[2]);
     if(i>=1&&i<=PZ_COUNT){speed?startRun({kind:'puzzle',target:k,i:i-1,rule}):startPuzzle(k,i-1,rule);return true}
     if(speed){speedOn=true;setPzRule(rule);pzView=k;showStart('puzzle');return true}}}   // old link to a whole group: open that size's list
-  if(SLUG_RULE[p[0]]){const rule=SLUG_RULE[p[0]],k=num(p[1]);if(k>=VMIN&&k<=VMAX){speed?startRun({kind:'variant',rule,target:k}):startVariant(rule,k);return true}}
+  if(SLUG_RULE[p[0]]){const rule=SLUG_RULE[p[0]],k=num(p[1]);if(k>=VMIN&&k<=vmax(rule)){speed?startRun({kind:'variant',rule,target:k}):startVariant(rule,k);return true}}
   const m=h.match(/^#daily(?:-\d{4}-\d{2}-\d{2})?-(moves|speed)$/);
   if(m){
     const date=todayKey();
@@ -1160,13 +1212,44 @@ function rng(seed){return()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>
 // fewest moves from any legal position to all disks on rod 3
 function parOf(pos,k){let total=0,target=2;for(let d=k;d>=1;d--){if(pos[d]!==target){total+=2**(d-1);target=3-pos[d]-target}}return total}
 // which rules the Puzzles tab offers, and the disk counts for each
-const PZ_RULES=['classic','adjacent','oneway','color'],PZ_CHIP={classic:'Classic',adjacent:'Neighbours',oneway:'One-way',color:'Colours'};
+const PZ_RULES=['classic','adjacent','oneway','color'],PZ_CHIP={classic:'Classic',adjacent:'Neighbours',oneway:'One-way',color:'Colours',flip:'Flip'};
+const PZ_RULES_P=[...PZ_RULES,'flip'];   // puzzles also offer Flip; Best move keeps to the 3-state rules
 // variant puzzles stay at or under PZ_PAR_MAX moves, so each rule stops at the largest size that still allows that
-const PZ_PAR_MAX=500,PZ_VMAX={adjacent:6,oneway:7,color:9};
+const PZ_PAR_MAX=500,PZ_VMAX={adjacent:6,oneway:7,color:9,flip:8};
 const pzMinN=rule=>rule==='classic'?MINN:VMIN,pzMaxN=rule=>rule==='classic'?MAXN:PZ_VMAX[rule];
 let pzRule='classic';
-try{const s=localStorage.getItem('hanoi-pzRule');if(PZ_RULES.includes(s))pzRule=s}catch(e){}
+try{const s=localStorage.getItem('hanoi-pzRule');if(PZ_RULES_P.includes(s))pzRule=s}catch(e){}
+// distances to the goal (all on rod 3, all up) from every flip position; moves are reversible, so search out from the goal
+function flipDist(rule,k){
+  const size=P6[k],goal=2*(P6[k]-1)/5,base=hasColor(rule)?'color':'classic',dist=new Int32Array(size).fill(-1),q=new Int32Array(size);
+  let h=0,tl=0;dist[goal]=0;q[tl++]=goal;const t=[0,0,0],to=[0,0,0];
+  while(h<tl){const sc=q[h++];t[0]=t[1]=t[2]=0;let x=sc;
+    for(let d=1;d<=k;d++){const v=x%6;x=(x-v)/6;const p=v%3;if(!t[p]){t[p]=d;to[p]=v>=3?1:0}}
+    for(let a=0;a<3;a++){const d=t[a];if(!d)continue;
+      for(let b=0;b<3;b++){if(b===a||!legalFor(base,a,b,d,t[b]))continue;
+        const ns=sc+(b-a+(to[a]?-3:3))*P6[d-1];if(dist[ns]<0){dist[ns]=dist[sc]+1;q[tl++]=ns}}}}
+  return dist;
+}
+const decode6=(code,k)=>{const start=[[],[],[]],ori=new Array(k+1).fill(0),pos=[0];let x=code;
+  for(let d=1;d<=k;d++){const v=x%6;x=(x-v)/6;pos.push(v%3);ori[d]=v>=3?1:0}
+  for(let d=k;d>=1;d--)start[pos[d]].push(d);return {start,ori}};
+// flip puzzles: scrambled positions with at least one disk upside down
+function flipPuzzlesFor(k){
+  const key='flip'+k;if(pzCache[key])return pzCache[key];
+  const r=rng(hashStr('towers+ puzzles flip '+k)),dist=flipDist('flip',k),seen=new Set(),out=[];
+  const minPar=Math.max(4,Math.floor((2**(k+1)-2)*0.35));
+  for(let t=0;t<20000&&out.length<PZ_COUNT;t++){
+    const c=Math.floor(r()*P6[k]);if(seen.has(c))continue;seen.add(c);
+    if(dist[c]<minPar||dist[c]>PZ_PAR_MAX)continue;
+    const {start,ori}=decode6(c,k);
+    if(!ori.some(Boolean))continue;
+    out.push({start,ori,par:dist[c]});
+  }
+  out.sort((a,b)=>a.par-b.par);
+  return pzCache[key]=out;
+}
 function puzzlesFor(k,rule='classic'){
+  if(rule==='flip')return flipPuzzlesFor(k);
   if(rule!=='classic')return variantPuzzlesFor(rule,k);
   if(pzCache[k])return pzCache[k];
   const r=rng(k*7919+17),seen=new Set(),out=[];
@@ -1199,17 +1282,17 @@ function variantPuzzlesFor(rule,k){
   return pzCache[ck]=out;
 }
 const pzStars=(p,b)=>!b?0:b.moves<=p.par?3:b.moves<=Math.ceil(p.par*1.5)?2:1;
-function miniHTML(start,k,tall=26,cls=''){
+function miniHTML(start,k,tall=26,cls='',o){
   const h=Math.max(1,Math.min(tall>26?7:5,Math.floor(tall/k)-1));
-  return `<span class="mini${cls}" aria-hidden="true">${start.map(p=>`<i>${p.map(d=>`<b style="width:${25+75*d/k}%;height:${h}px"></b>`).join('')}</i>`).join('')}</span>`;
+  return `<span class="mini${cls}" aria-hidden="true">${start.map(p=>`<i>${p.map(d=>`<b${o&&o[d]?' class="dn"':''} style="width:${25+75*d/k}%;height:${h}px"></b>`).join('')}</i>`).join('')}</span>`;
 }
 function nextPuzzle(k,i,rule='classic'){if(i+1<puzzlesFor(k,rule).length)return{n:k,i:i+1};if(k<pzMaxN(rule))return{n:k+1,i:0};return null}
 let pzView=null;
 function renderPzRules(){
-  $('pzRules').innerHTML=PZ_RULES.map(rl=>`<button role="radio" aria-checked="${rl===pzRule}" data-rule="${rl}" aria-label="${ruleLabel(rl)}">${PZ_CHIP[rl]}</button>`).join('');
+  $('pzRules').innerHTML=PZ_RULES_P.map(rl=>`<button role="radio" aria-checked="${rl===pzRule}" data-rule="${rl}" aria-label="${ruleLabel(rl)}">${PZ_CHIP[rl]}</button>`).join('');
 }
 function setPzRule(rule){
-  if(!PZ_RULES.includes(rule))return;
+  if(!PZ_RULES_P.includes(rule))return;
   pzRule=rule;try{localStorage.setItem('hanoi-pzRule',rule)}catch(e){}
   renderPzRules();
 }
@@ -1231,6 +1314,7 @@ function renderPzSizes(){
   }
   $('pzIntro').hidden=false;
   $('pzIntro').textContent=rule==='classic'?'Each puzzle starts from a scrambled position. Get every disk onto the right-hand rod in as few moves as you can. Par is the fewest possible; ties go to the faster time.'
+    :rule==='flip'?'Every move flips a disk over. Each puzzle starts scrambled, with some disks already upside down (red in the previews). Finish with every disk on the Goal rod, the right way up. Fewest moves wins.'
     :`Scrambled starts with the ${VR[rule].name} rule: ${VR_SHORT[rule].charAt(0).toLowerCase()+VR_SHORT[rule].slice(1)} Fewest moves wins.`;
   $('resetPz').textContent='Reset puzzles';
   for(let k=lo;k<=hi;k++){
@@ -1248,7 +1332,7 @@ function renderPzList(k){
     let recs=0;
     $('pzList').innerHTML=ps.map((p,i)=>{
       const rb=srBestOf({kind:'puzzle',target:k,i,rule});if(rb)recs++;
-      return `<button class="lvl pzc${rb?' done':''}" data-i="${i}" aria-label="Speedrun puzzle ${i+1}, par ${p.par}. ${rb?'Record '+fmtMs(rb.ms):'No record yet'}">${miniHTML(p.start,k)}<span class="bs rec">#${i+1} · par ${p.par.toLocaleString()}</span><span class="bs${rb?' rec':''}">${rb?'Record '+fmtMs(rb.ms):'No record yet'}</span></button>`;
+      return `<button class="lvl pzc${rb?' done':''}" data-i="${i}" aria-label="Speedrun puzzle ${i+1}, par ${p.par}. ${rb?'Record '+fmtMs(rb.ms):'No record yet'}">${miniHTML(p.start,k,26,'',p.ori)}<span class="bs rec">#${i+1} · par ${p.par.toLocaleString()}</span><span class="bs${rb?' rec':''}">${rb?'Record '+fmtMs(rb.ms):'No record yet'}</span></button>`;
     }).join('');
     $('pzTitle').textContent=`${k} disks${rn}`;
     $('pzSub').textContent=`Speedrun · ${recs}/${ps.length} records`;
@@ -1259,7 +1343,7 @@ function renderPzList(k){
   }
   $('pzList').innerHTML=ps.map((p,i)=>{
     const b=pzBest(k,i,rule),st=pzStars(p,b);if(b)solved++;
-    return `<button class="lvl pzc${b?' done':''}" data-i="${i}" aria-label="Puzzle ${i+1}, par ${p.par}. ${b?'Best '+b.moves+' moves':'Not solved yet'}">${miniHTML(p.start,k)}<span class="bs rec">#${i+1} · par ${p.par.toLocaleString()}</span><span class="st">${'<b>★</b>'.repeat(st)}${'★'.repeat(3-st)}</span><span class="bs">${b?`${b.moves.toLocaleString()} in ${fmtMs(b.ms)}`:'Not solved yet'}</span></button>`;
+    return `<button class="lvl pzc${b?' done':''}" data-i="${i}" aria-label="Puzzle ${i+1}, par ${p.par}. ${b?'Best '+b.moves+' moves':'Not solved yet'}">${miniHTML(p.start,k,26,'',p.ori)}<span class="bs rec">#${i+1} · par ${p.par.toLocaleString()}</span><span class="st">${'<b>★</b>'.repeat(st)}${'★'.repeat(3-st)}</span><span class="bs">${b?`${b.moves.toLocaleString()} in ${fmtMs(b.ms)}`:'Not solved yet'}</span></button>`;
   }).join('');
   $('pzTitle').textContent=`${k} disks${rn}`;
   $('pzSub').textContent=`${solved}/${ps.length} solved`;
@@ -1270,13 +1354,13 @@ function startPuzzle(k,i,rule='classic'){
   stopSolve();clearInterval(timer);
   clearModes();
   const p=puzzlesFor(k,rule)[i];
-  pz={n:k,i,rule,start:p.start,par:p.par};
+  pz={n:k,i,rule,start:p.start,par:p.par,ori:p.ori};
   if(rule!=='classic')vr={rule,par:p.par};
   document.body.classList.add('pz');
   $('levelsBtn').textContent='Menu';
   startEl.classList.remove('show');
   n=k;newGame();
-  say(`Puzzle #${i+1}: stack every disk on the Goal rod. Par ${p.par.toLocaleString()}.`+(rule==='classic'?'':' '+VR_SHORT[rule]));
+  say(rule==='flip'?`Flip puzzle #${i+1}: every move flips the disk. Finish all the right way up. Par ${p.par.toLocaleString()}.`:`Puzzle #${i+1}: stack every disk on the Goal rod. Par ${p.par.toLocaleString()}.`+(rule==='classic'?'':' '+VR_SHORT[rule]));
   boardEl.focus({preventScroll:true});
 }
 $('pzSizes').addEventListener('click',e=>{const b=e.target.closest('.lvl');if(b)showPzList(+b.dataset.n)});
@@ -1441,7 +1525,7 @@ function showStart(toMode){
   setMode(typeof toMode==='string'?toMode:wasBm?'best':wasRun?wasRun.kind:wasPz?'puzzle':wasVr?'variant':mode);
   startEl.classList.add('show');
   const grid=startGrid();
-  const f=wasRun?grid.querySelector(wasRun.kind==='puzzle'?`[data-i="${wasRun.i}"]`:`[data-n="${wasRun.target}"]`):mode==='variant'?grid.querySelector(wasVr?`[data-n="${wasVr.n<VMAX?wasVr.n+1:wasVr.n}"]`:'button'):mode==='best'?grid.querySelector(wasBm?`[data-n="${wasBm.n}"]`:'.lvl'):mode==='puzzle'?grid.querySelector(wasPz?`[data-i="${wasPz.i}"]`:'.lvl'):grid.querySelector(`[data-n="${speedOn?Math.min(MAXN,(next??MAXN)):(won&&n<MAXN?n+1:next??n)}"]`);
+  const f=wasRun?grid.querySelector(wasRun.kind==='puzzle'?`[data-i="${wasRun.i}"]`:`[data-n="${wasRun.target}"]`):mode==='variant'?grid.querySelector(wasVr?`[data-n="${wasVr.n<vmax(wasVr.rule)?wasVr.n+1:wasVr.n}"]`:'button'):mode==='best'?grid.querySelector(wasBm?`[data-n="${wasBm.n}"]`:'.lvl'):mode==='puzzle'?grid.querySelector(wasPz?`[data-i="${wasPz.i}"]`:'.lvl'):grid.querySelector(`[data-n="${speedOn?Math.min(MAXN,(next??MAXN)):(won&&n<MAXN?n+1:next??n)}"]`);
   if(f&&matchMedia('(hover:hover)').matches)f.focus({preventScroll:true});
   syncHash();
 }
@@ -1546,7 +1630,7 @@ document.addEventListener('keydown',e=>{
   if(won){
     if(bm){if(e.target.tagName==='BUTTON')return;if(k==='Enter'||k===' '||k==='r'||k==='R')act(()=>startBest(bm.rule,bm.n));return}
     if(run){if((k==='Enter'||k===' '||k==='r'||k==='R')&&e.target.tagName!=='BUTTON')act(()=>startRun(runSpec()));return}
-    if(vr&&!pz){if(e.target.tagName==='BUTTON')return;if(k==='r'||k==='R')act(newGame);else if(k==='Enter'||k===' ')act(()=>n<VMAX?startVariant(vr.rule,n+1):newGame());return}
+    if(vr&&!pz){if(e.target.tagName==='BUTTON')return;if(k==='r'||k==='R')act(newGame);else if(k==='Enter'||k===' ')act(()=>n<vmax(vr.rule)?startVariant(vr.rule,n+1):newGame());return}
     if(pz&&pz.daily){if(e.target.tagName==='BUTTON')return;const dd=pz.daily;if(k==='r'||k==='R')act(()=>startDaily(dd.date,dd.mode));else if(k==='Enter'||k===' ')act(()=>startDaily(dd.date,dd.mode==='speed'?'moves':'speed'));return}
     if(pz){if(e.target.tagName==='BUTTON')return;if(k==='r'||k==='R')act(newGame);else if(k==='Enter'||k===' '){const nx=nextPuzzle(pz.n,pz.i,pz.rule);act(()=>nx?startPuzzle(nx.n,nx.i,pz.rule):newGame())}return}
     if(k==='Enter'||k===' '){if(e.target.tagName!=='BUTTON')act(()=>n<16?setN(n+1):newGame())}

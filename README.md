@@ -4,13 +4,15 @@
 
 ## Modes
 
-- **Daily puzzle:** one scrambled position per calendar day (250–500 moves, sometimes with a variant rule), played for fewest moves or as a speedrun. Links like `#daily-speed` open the player's own *today* puzzle in that mode. The date comes from the player's device, never the link, so links can't unlock future puzzles.
+- **Daily puzzle:** one scrambled position per calendar day (250–500 moves, sometimes with a variant rule, including Flip + colours), played for fewest moves or as a speedrun. Links like `#daily-speed` open the player's own *today* puzzle in that mode. The date comes from the player's device, never the link, so links can't unlock future puzzles.
 - **Levels:** 3 to 16 disks, with stars for solving in the fewest moves.
-- **Puzzles:** 9 scrambled starting positions per disk count, each with an exact par.
+- **Puzzles:** 9 scrambled starting positions per disk count, each with an exact par. Play them with the classic rules or with Neighbours, One-way, Colours or Flip (where some disks start upside down).
 - **Variants:** extra rules that make the classic game harder:
   - *Neighbours only:* disks move only between adjacent rods.
   - *One-way:* disks only travel clockwise.
   - *Three colours:* a disk may never land on one of its own colour.
+  - *Flip:* every move turns the disk over, and every disk must finish the right way up.
+  - *Flip + colours:* Flip and Three colours at once.
 - **Speedrun:** a switch that turns any of the above into a timed run, with records and split times.
 
 Also: an exact solver with a step-by-step solution player, shareable scores, and portrait and landscape layouts.
@@ -23,7 +25,8 @@ Every game has its own link, so you can send someone straight to it (add `-speed
 |---|---|
 | `#level-7` / `#level-7-speed` | 7 disks / speedrun from 3 to 7 disks |
 | `#puzzle-5-3` / `#puzzle-5-3-speed` | 5-disk puzzle #3, for fewest moves / as a speedrun |
-| `#neighbours-6`, `#oneway-6`, `#colours-6` (+ `-speed`) | that variant at 6 disks / speedrun from 3 to 6 disks |
+| `#puzzle-flip-5-3` (+ `-speed`) | 5-disk Flip puzzle #3 (also `neighbours`, `oneway`, `colours`) |
+| `#neighbours-6`, `#oneway-6`, `#colours-6`, `#flip-6`, `#flipcolours-6` (+ `-speed`) | that variant at 6 disks / speedrun from 3 to 6 disks |
 | `#daily-moves` / `#daily-speed` | today's daily puzzle |
 
 ## Keyboard
