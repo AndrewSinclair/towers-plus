@@ -350,6 +350,10 @@ body.vr .controls button{flex:1 1 28%}
 .gCard .gBtns .big{display:flex;flex-direction:column;align-items:center;justify-content:center}
 .gCard .gBtns small{font-size:12px;font-weight:600;opacity:.85}
 .gCard .note{font-size:12px;margin:8px 0 0}
+.sIco{display:flex;align-items:center;justify-content:center;height:42px;font-size:34px;line-height:1;margin-bottom:2px}.sIco.car{font-size:44px}
+#gRelaxed,#gRace{white-space:nowrap}
+@media (max-width:374px){.segIco{display:none}}
+.gCard .gBtns button[data-style],.gModal .gBtns button[data-style]{display:flex;flex-direction:column;align-items:center;justify-content:flex-start}
 .gPart{margin:6px 0 12px;font:800 13px/1 Nunito,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
 .gFoot{display:flex;justify-content:center;margin-top:4px}
 .gFoot button{min-height:46px}
@@ -593,7 +597,7 @@ body.lesson .controls button{flex:1 1 40%}
       </div>
       <button id="gAll">All modes</button>
     </header>
-    <div class="gTop"><button class="gListBack" id="gListBack">‹ Step by step</button><span id="gProg"></span><div class="seg" role="group" aria-label="Play style"><button id="gRelaxed" aria-pressed="true">Relaxed</button><button id="gRace" aria-pressed="false">Race</button></div></div>
+    <div class="gTop"><button class="gListBack" id="gListBack">‹ Step by step</button><span id="gProg"></span><div class="seg" role="group" aria-label="Play style"><button id="gRelaxed" aria-pressed="true"><span class="segIco" aria-hidden="true">🤔 </span>Relaxed</button><button id="gRace" aria-pressed="false"><span class="segIco" aria-hidden="true">🏎️ </span>Race</button></div></div>
     <div class="gScroll scrollable" id="gScroll"></div>
     <div class="gStepWrap scrollable" id="gStepWrap"></div>
   </div>
@@ -2123,7 +2127,7 @@ function renderGuide(){
   };
   let h='<div class="gPart">The basics</div>';
   h+=stopHTML(GUIDE[0],1);
-  if(!chosen)h+=`<div class="gCard" id="gStyleCard"><h3>How do you like to play?</h3><p>Pick one; you can switch any time with the buttons at the top.</p><div class="gBtns"><button class="big" data-style="relaxed"><strong>Relaxed</strong><small>No clock. Fewest moves, earn stars.</small></button><button class="big" data-style="race"><strong>Race</strong><small>Speedruns against the clock.</small></button></div></div>`;
+  if(!chosen)h+=`<div class="gCard" id="gStyleCard"><h3>How do you like to play?</h3><p>Pick one; you can switch any time with the buttons at the top.</p><div class="gBtns"><button class="big" data-style="relaxed"><span class="sIco" aria-hidden="true">🤔</span><strong>Relaxed</strong><small>No clock. Fewest moves, earn stars.</small></button><button class="big" data-style="race"><span class="sIco car" aria-hidden="true">🏎️</span><strong>Race</strong><small>Speedruns against the clock.</small></button></div></div>`;
   h+=stopHTML(GUIDE[1],2);
   if(!adv)h+=`<div class="gCard fork" id="gFork"><h3>That's the classic game. Now the good part.</h3><p>Towers+ adds new rules that turn a puzzle you can learn by heart into one you have to think through every time. If you like a challenge, the advanced modes are where it gets really interesting.</p><div class="gBtns"><button class="pri" id="gAdvOn">Show me the advanced modes</button><button id="gAdvLater">Maybe later</button></div><p class="note">You can come back any time with the Guide button in the menu.</p></div>`;
   else{h+='<div class="gPart">Advanced modes</div>';GUIDE.filter(st=>st.part==='adv').forEach((st,j)=>h+=stopHTML(st,j+3))}
@@ -2160,7 +2164,7 @@ function renderStep(){
     if(st.stop.rungs.some(it=>!it.play))body+=`<p class="gsStyle">Playing <strong>${gStyle()==='race'?'Race (speedruns)':'Relaxed (no clock)'}</strong> · <button data-style="${gStyle()==='race'?'relaxed':'race'}">switch to ${gStyle()==='race'?'Relaxed':'Race'}</button></p>`;
   }else if(st.key==='style'){
     const ch=gGet('style');
-    body=`<p>Pick one. It sets how every step after this plays, and you can switch any time.</p><div class="gBtns"><button data-style="relaxed" aria-pressed="${ch==='relaxed'}"><strong>Relaxed</strong><small>No clock. Fewest moves, earn stars.</small></button><button data-style="race" aria-pressed="${ch==='race'}"><strong>Race</strong><small>Speedruns against the clock.</small></button></div>`;
+    body=`<p>Pick one. It sets how every step after this plays, and you can switch any time.</p><div class="gBtns"><button data-style="relaxed" aria-pressed="${ch==='relaxed'}"><span class="sIco" aria-hidden="true">🤔</span><strong>Relaxed</strong><small>No clock. Fewest moves, earn stars.</small></button><button data-style="race" aria-pressed="${ch==='race'}"><span class="sIco car" aria-hidden="true">🏎️</span><strong>Race</strong><small>Speedruns against the clock.</small></button></div>`;
   }else if(st.key==='fork'){
     body=`<p>Towers+ adds new rules that turn a puzzle you can learn by heart into one you have to think through every time. If you like a challenge, this is where it gets really interesting.</p><div class="gBtns stack"><button class="pri" id="gAdvOn"><strong>Show me the advanced modes</strong></button><button id="gAdvLater"><strong>Maybe later</strong></button></div><p class="note">You can come back any time with the Guide button in the menu.</p>`;
   }
