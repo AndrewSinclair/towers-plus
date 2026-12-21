@@ -418,8 +418,10 @@ body.lesson .controls button{flex:1 1 40%}
 @keyframes emojiPop{0%{transform:scale(0) rotate(-30deg);opacity:0}100%{transform:none;opacity:1}}
 @keyframes emojiWobble{0%,100%{transform:none}25%{transform:rotate(-10deg) scale(1.06)}75%{transform:rotate(10deg) scale(1.06)}}
 @media (max-height:600px){.winEmoji{font-size:42px;margin:0 0 6px}}
+.win p.winPhrase{font:800 19px/1.25 "Baloo 2",sans-serif;font-style:italic;color:var(--ink);margin:-4px 0 10px;animation:phraseIn .6s ease-out .35s both}
+@keyframes phraseIn{0%{opacity:0;transform:translateY(8px)}100%{opacity:1;transform:none}}
 .confetti{position:fixed;inset:0;width:100%;height:100%;z-index:9;pointer-events:none}
-@media(prefers-reduced-motion:reduce){#winTitle.party span,.winEmoji{animation:none}}
+@media(prefers-reduced-motion:reduce){#winTitle.party span,.winEmoji,.win p.winPhrase{animation:none}}
 </style>
 </head>
 <body>
@@ -448,6 +450,7 @@ body.lesson .controls button{flex:1 1 40%}
       <div class="inner">
         <h3 id="winTitle">Solved!</h3>
         <div class="winEmoji" id="winEmoji" aria-hidden="true" hidden></div>
+        <p class="winPhrase" id="winPhrase" hidden></p>
         <p id="winText"></p>
         <ol class="splits" id="splits" hidden></ol>
         <p class="gWinNote" id="gWinNote" hidden></p>
@@ -2228,9 +2231,12 @@ function showWin(){
 }
 // the party for a perfect solve
 const PARTY_EMOJI=['🤯','💪','🥳','🔥','🤩','🏆','🎉','👑','⚡','🚀'];
+// calm but hype, all about towers; shown in turn so they don't repeat until the list runs out
+const PARTY_PHRASES=['Not one move wasted.','The tower bows to you.','Calm hands, perfect tower.','The monks of Hanoi would nod.','Every disk exactly where it belongs.','Big disk energy.','Mind like a still rod.','Stacked. Sorted. Legendary.','You moved like water.','Zero waste. Pure flow.','That is how mountains are moved.','Patience. Precision. Perfection.','The shortest path, found.','Disk whisperer.','Gravity respects you.','Built different. Stacked perfect.'];
 function celebrate(on){
   const t=$('winTitle'),em=$('winEmoji');
-  t.classList.toggle('party',on);em.hidden=!on;
+  const ph=$('winPhrase');
+  t.classList.toggle('party',on);em.hidden=!on;ph.hidden=!on;
   if(!on)return;
   const txt=t.textContent;t.setAttribute('aria-label',txt);
   t.innerHTML=[...txt].map((ch,i)=>`<span aria-hidden="true" style="--i:${i}">${ch===' '?'&nbsp;':ch}</span>`).join('');
@@ -2239,6 +2245,8 @@ function celebrate(on){
   let k=Math.floor(Math.random()*(PARTY_EMOJI.length-1));if(k>=last&&last>=0)k++;
   try{localStorage.setItem('hanoi-emoji',k)}catch(e){}
   em.textContent=PARTY_EMOJI[k];em.style.animation='none';void em.offsetWidth;em.style.animation='';
+  let pi=0;try{pi=(+(localStorage.getItem('hanoi-phrase')??-1)+1)%PARTY_PHRASES.length;localStorage.setItem('hanoi-phrase',pi)}catch(e){pi=Math.floor(Math.random()*PARTY_PHRASES.length)}
+  ph.textContent=PARTY_PHRASES[pi];ph.style.animation='none';void ph.offsetWidth;ph.style.animation='';
   if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
   try{navigator.vibrate&&navigator.vibrate([25,40,25,40,60])}catch(e){}
   confetti();
