@@ -350,6 +350,12 @@ body.vr .controls button{flex:1 1 28%}
 .gCard .gBtns .big{display:flex;flex-direction:column;align-items:center;justify-content:center}
 .gCard .gBtns small{font-size:12px;font-weight:600;opacity:.85}
 .gCard .note{font-size:12px;margin:8px 0 0}
+.win button.ready{position:relative;border:0;color:#fff;font-weight:800;background:linear-gradient(110deg,#e2462c,#f08a24,#f3c623,#5cb85c,#3a7bd5,#7b5ad6,#e2462c);background-size:300% 100%;animation:readyFlow 3s linear infinite,readyGlow 1.6s ease-in-out infinite alternate;text-shadow:0 1px 2px #0006}
+.win button.ready::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(105deg,transparent 35%,#fff8 50%,transparent 65%);background-size:250% 100%;animation:readyShine 2.4s ease-in-out infinite;pointer-events:none}
+@keyframes readyFlow{to{background-position:300% 0}}
+@keyframes readyGlow{from{box-shadow:0 0 6px 1px #f3c62366}to{box-shadow:0 0 18px 5px #f08a24aa}}
+@keyframes readyShine{0%{background-position:150% 0}60%,100%{background-position:-100% 0}}
+@media (prefers-reduced-motion:reduce){.win button.ready,.win button.ready::after{animation:none}.win button.ready{box-shadow:0 0 12px 3px #f08a24aa}}
 .sIco{display:flex;align-items:center;justify-content:center;height:42px;font-size:34px;line-height:1;margin-bottom:2px}.sIco.car{font-size:44px}
 #gRelaxed,#gRace{white-space:nowrap}
 @media (max-width:374px){.segIco{display:none}}
@@ -2220,7 +2226,7 @@ function gStopAfter(st){
   return {go:'stop:'+(!gGet('style')&&nx.id==='classic'?'style':nx.id),text:'Move on: '+nx.title.replace(/^The summit: /,'')};
 }
 function showWin(){
-  guideNext=null;guideMoveOn=null;$('moveOn').hidden=true;$('gWinNote').hidden=true;
+  guideNext=null;guideMoveOn=null;$('moveOn').hidden=true;$('gWinNote').hidden=true;$('moveOn').classList.remove('ready');$('harder').classList.remove('ready');
   $('shareBtn').hidden=!!(lesson||(bm&&bm.practice));   // nothing worth sharing from a lesson or practice
   if(fromGuide&&GI[guideCur]){
     gSet(gRecKey(guideCur),'1');
@@ -2260,6 +2266,11 @@ function showWin(){
     guideNext=main.go;$('harder').style.display='';$('harder').textContent=main.text;
     if(alt){guideMoveOn=alt.go;$('moveOn').hidden=false;$('moveOn').textContent=alt.text}
     if(note){$('gWinNote').hidden=false;$('gWinNote').textContent=note}
+    // two or more games of this step done: the way on to the next step glows, you're ready
+    if(after&&[...st.rungs,...(st.extra||[])].filter(gDone).length>=2){
+      if(alt&&alt.go===after.go)$('moveOn').classList.add('ready');
+      else if(main.go===after.go)$('harder').classList.add('ready');
+    }
     $('toLevels').textContent='Back to the guide';
   }
   $('win').classList.add('show');
