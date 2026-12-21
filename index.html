@@ -216,6 +216,8 @@ kbd{font:700 13px Nunito,sans-serif;border:1px solid var(--line);border-bottom-w
   #dailySheet .card{padding:12px 16px}.dHead{margin-bottom:8px}.dMode{min-height:50px}#dailySheet .shNote{display:none}#dailySheet .card>button{margin-top:8px;min-height:36px}}
 .themeRow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);color:var(--ink);font-weight:700}
 .themeRow button{min-height:40px}
+.themeRow span{flex:1 1 0}.themeRow button{flex:0 0 auto}
+#rules{overflow-y:auto;overscroll-behavior:contain}#rules.show{display:flex;flex-direction:column}#rules .card{margin:auto}
 .goalTag{margin-left:5px;padding:0 7px;border-radius:99px;background:#f3c623;color:#2a1d14;font-size:11px;font-weight:800;letter-spacing:.02em;vertical-align:1px}
 .peg.goal::after{content:"";position:absolute;left:4%;right:4%;bottom:0;height:45%;background:radial-gradient(ellipse at 50% 100%,#f3c62338,transparent 70%);pointer-events:none;z-index:0}
 .peg.goal.done::after{background:radial-gradient(ellipse at 50% 100%,#f3c62366,transparent 75%)}
@@ -548,7 +550,7 @@ body.lesson .controls button{flex:1 1 40%}
 <section class="rules sheet" id="tipSheet" aria-label="About this mode"><div class="card">
   <h2 id="tipTitle"></h2>
   <div class="tipBody" id="tipBody"></div>
-  <label class="tipAlways"><input type="checkbox" id="tipAlways"> Show this every time</label>
+  <label class="tipAlways"><input type="checkbox" id="tipAlways"> Don't show this again</label>
   <button class="pri" id="tipOk">Got it</button>
 </div></section>
 
@@ -575,7 +577,7 @@ body.lesson .controls button{flex:1 1 40%}
   <button class="pri" id="shClose">Done</button>
 </div></section>
 
-<section class="rules" id="rules"><div class="card">
+<section class="rules scrollable" id="rules"><div class="card">
     <h2>Rules</h2>
     <ul>
       <li>Move one disk at a time, always the top disk of a rod.</li>
@@ -590,6 +592,7 @@ body.lesson .controls button{flex:1 1 40%}
       <kbd>R</kbd> restart · <kbd>+</kbd> <kbd>−</kbd> disks · <kbd>L</kbd> menu · <kbd>S</kbd> speedrun on/off (in the menu) · <kbd>D</kbd> daily puzzle · <kbd>B</kbd> best move (in the menu)</p>
     <p class="keys"><strong style="color:var(--ink)">Watching a solution:</strong> <kbd>Space</kbd> play or pause · <kbd>←</kbd> <kbd>→</kbd> step · <kbd>Home</kbd> <kbd>End</kbd> jump · <kbd>+</kbd> <kbd>−</kbd> speed · <kbd>Esc</kbd> done</p>
     <div class="themeRow"><span>New to Towers+?</span><button id="rulesGuide">Open the guide</button></div>
+    <div class="themeRow"><span>Mode tips</span><button id="tipReset"></button></div>
     <div class="themeRow"><span>Appearance</span><button id="themeBtn"></button></div>
     <button class="pri" id="rulesClose">Got it</button>
   </div></section>
@@ -2142,11 +2145,15 @@ function tipFor(key){
   let t=TIPS[key];
   if(!t&&key.startsWith('rule-')){const r=key.slice(5);if(!VR[r])return;t=[VR[r].name,`<p>${VR[r].rule}${RULE_TIP_EXTRA[r]||''}</p>`]}
   if(!t||tipEl.classList.contains('show'))return;
-  const st=gGet('tip-'+key);if(st==='seen')return;
-  tipKey=key;$('tipTitle').textContent=t[0];$('tipBody').innerHTML=t[1];$('tipAlways').checked=st==='always';
+  if(gGet('tip-'+key)==='hidden')return;
+  tipKey=key;$('tipTitle').textContent=t[0];$('tipBody').innerHTML=t[1];$('tipAlways').checked=false;
   tipEl.classList.add('show');$('tipOk').focus({preventScroll:true});
 }
-function closeTip(){if(tipKey)gSet('tip-'+tipKey,$('tipAlways').checked?'always':'seen');tipKey=null;tipEl.classList.remove('show')}
+function closeTip(){if(tipKey&&$('tipAlways').checked){gSet('tip-'+tipKey,'hidden');renderTipReset()}tipKey=null;tipEl.classList.remove('show')}
+function hiddenTips(){const a=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('hanoi-g-tip-')&&localStorage.getItem(k)==='hidden')a.push(k)}}catch(e){}return a}
+function renderTipReset(){const n=hiddenTips().length,b=$('tipReset');b.textContent=n?`Show ${n} hidden again`:'None hidden';b.disabled=!n}
+$('tipReset').onclick=()=>{hiddenTips().forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});renderTipReset()};
+renderTipReset();
 $('tipOk').onclick=closeTip;
 tipEl.addEventListener('pointerdown',e=>{if(e.target===tipEl)closeTip()});
 
