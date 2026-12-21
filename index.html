@@ -410,6 +410,16 @@ body.lesson .controls button{flex:1 1 40%}
 .tipAlways input{width:20px;height:20px;accent-color:var(--acc)}
 #tipSheet{z-index:8}
 @media(prefers-reduced-motion:reduce){.disk,.peg{transition:none}.shake{animation:none}}
+/* perfect solves: the title does the wave in rainbow colours, an emoji pops in, confetti falls */
+#winTitle.party span{display:inline-block;animation:wave 1.1s ease-in-out infinite,rainbow 2.4s linear infinite;animation-delay:calc(var(--i)*.07s),calc(var(--i)*-.12s)}
+@keyframes wave{0%,60%,100%{transform:none}25%{transform:translateY(-.28em) rotate(-4deg)}45%{transform:translateY(.05em)}}
+@keyframes rainbow{0%{color:#ff5a4e}17%{color:#ffa63a}33%{color:#f6d32d}50%{color:#4cd07d}67%{color:#36b3f5}83%{color:#9b6bff}100%{color:#ff5a4e}}
+.winEmoji{font-size:58px;line-height:1;margin:2px 0 10px;animation:emojiPop .7s cubic-bezier(.2,1.7,.4,1) both,emojiWobble 2.2s ease-in-out .8s infinite}
+@keyframes emojiPop{0%{transform:scale(0) rotate(-30deg);opacity:0}100%{transform:none;opacity:1}}
+@keyframes emojiWobble{0%,100%{transform:none}25%{transform:rotate(-10deg) scale(1.06)}75%{transform:rotate(10deg) scale(1.06)}}
+@media (max-height:600px){.winEmoji{font-size:42px;margin:0 0 6px}}
+.confetti{position:fixed;inset:0;width:100%;height:100%;z-index:9;pointer-events:none}
+@media(prefers-reduced-motion:reduce){#winTitle.party span,.winEmoji{animation:none}}
 </style>
 </head>
 <body>
@@ -437,6 +447,7 @@ body.lesson .controls button{flex:1 1 40%}
     <div class="win" id="win" role="dialog" aria-live="polite">
       <div class="inner">
         <h3 id="winTitle">Solved!</h3>
+        <div class="winEmoji" id="winEmoji" aria-hidden="true" hidden></div>
         <p id="winText"></p>
         <ol class="splits" id="splits" hidden></ol>
         <p class="gWinNote" id="gWinNote" hidden></p>
@@ -2213,6 +2224,42 @@ function showWin(){
     $('toLevels').textContent='Back to the guide';
   }
   $('win').classList.add('show');
+  celebrate(/^(Perfect|Flawless)/.test($('winTitle').textContent));
+}
+// the party for a perfect solve
+const PARTY_EMOJI=['🤯','💪','🥳','🔥','🤩','🏆','🎉','👑','⚡','🚀'];
+function celebrate(on){
+  const t=$('winTitle'),em=$('winEmoji');
+  t.classList.toggle('party',on);em.hidden=!on;
+  if(!on)return;
+  const txt=t.textContent;t.setAttribute('aria-label',txt);
+  t.innerHTML=[...txt].map((ch,i)=>`<span aria-hidden="true" style="--i:${i}">${ch===' '?'&nbsp;':ch}</span>`).join('');
+  // a different emoji each time, never the same twice in a row
+  let last=-1;try{last=+(localStorage.getItem('hanoi-emoji')??-1)}catch(e){}
+  let k=Math.floor(Math.random()*(PARTY_EMOJI.length-1));if(k>=last&&last>=0)k++;
+  try{localStorage.setItem('hanoi-emoji',k)}catch(e){}
+  em.textContent=PARTY_EMOJI[k];em.style.animation='none';void em.offsetWidth;em.style.animation='';
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  try{navigator.vibrate&&navigator.vibrate([25,40,25,40,60])}catch(e){}
+  confetti();
+}
+function confetti(){
+  const old=document.querySelector('.confetti');if(old)old.remove();
+  const cv=document.createElement('canvas');cv.className='confetti';cv.setAttribute('aria-hidden','true');document.body.appendChild(cv);
+  const dpr=Math.min(2,window.devicePixelRatio||1),W=innerWidth,H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;
+  const ctx=cv.getContext('2d');ctx.scale(dpr,dpr);
+  const cols=['#e2462c','#f08a24','#f3c623','#5cb85c','#2a9d8f','#3a7bd5','#7b5ad6','#c2459b'],ps=[];
+  // two cannons from the bottom corners, plus a shower from the top
+  const add=(x,y,ang,spd)=>ps.push({x,y,vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd,r:Math.random()*Math.PI,vr:(Math.random()-.5)*.35,w:6+Math.random()*6,h:4+Math.random()*5,c:cols[Math.floor(Math.random()*cols.length)],wob:Math.random()*6});
+  for(let i=0;i<70;i++){add(0,H*.95,-Math.PI/2+.25+Math.random()*.55,9+Math.random()*9);add(W,H*.95,-Math.PI/2-.25-Math.random()*.55,9+Math.random()*9)}
+  for(let i=0;i<60;i++)add(Math.random()*W,-20-Math.random()*H*.4,Math.PI/2,1+Math.random()*2);
+  const t0=performance.now();
+  (function frame(now){
+    const age=now-t0;ctx.clearRect(0,0,W,H);
+    for(const p of ps){p.vy+=.22;p.vx*=.99;p.vy=Math.min(p.vy,5.5);p.x+=p.vx+Math.sin((age/180)+p.wob)*.6;p.y+=p.vy;p.r+=p.vr;
+      ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.globalAlpha=Math.max(0,Math.min(1,(4200-age)/800));ctx.fillStyle=p.c;ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h*Math.abs(Math.cos(p.r*2)));ctx.restore()}
+    if(age<4200&&cv.isConnected)requestAnimationFrame(frame);else cv.remove();
+  })(t0);
 }
 function guideGoTo(g){
   if(!g||g==='end')return showGuide();
