@@ -401,7 +401,7 @@ body.vr .controls button{flex:1 1 28%}
   .gStop h3,.gCard h3{font-size:18px}.gItem{flex:1 1 120px;min-height:44px}
 }
 /* lesson + best-move practice */
-body.lesson #solve,body.lesson .size{display:none}
+body.lesson #solve,body.lesson .size,body.wheels #solve{display:none}
 body.lesson .controls button{flex:1 1 40%}
 /* mode popups */
 .tipBody{color:var(--ink);font-size:15px;line-height:1.5}
@@ -670,7 +670,7 @@ const $=id=>document.getElementById(id);
 const pegsEl=$('pegs'),boardEl=$('board'),msgEl=$('msg'),nSel=$('n');
 let run=null,pz=null,vr=null,bm=null,pzEnd=null,n=3,pegs,sel=null,cursor=0,moves=0,history=[],t0=null,timer=null,solving=null,won=false,drag=null,ori=[],flipAnim=0;
 // guide: lesson = the coached first game; fromGuide = this game was started from the guide; guideCur/guideNext = its item and the one after
-let lesson=null,fromGuide=false,guideCur=null,guideNext=null,guideMoveOn=null;
+let lesson=null,wheels=false,fromGuide=false,guideCur=null,guideNext=null,guideMoveOn=null;
 // ori[d]: 1 when disk d is upside down (flip variants only)
 const flipNow=()=>!!(vr&&isFlip(vr.rule)),downCount=()=>ori.slice(1,n+1).filter(Boolean).length;
 
@@ -773,7 +773,7 @@ function render(){
     if(b){const sm=document.createElement('small');sm.textContent='in '+fmt(b.secs);bestEl.append(sm)}
   }
   $('undo').disabled=!history.length||won||!!solving;
-  if(lesson&&!won)lessonHint();
+  if((lesson||wheels)&&!won)lessonHint();
 }
 
 const ruleNow=()=>vr?vr.rule:'classic';
@@ -825,9 +825,9 @@ function select(i){
   if(won||solving||(bm&&bm.lock)||(run&&run.counting))return;
   if(sel===null){
     if(!pegs[i].length){reject(i,'That rod is empty — pick one with a disk.');return}
-    sel=i;say(`Picked up disk ${pegs[i][pegs[i].length-1]}. Choose a rod to drop it on.`);render();if(lesson)lessonTalk('picked');return;
+    sel=i;say(`Picked up disk ${pegs[i][pegs[i].length-1]}. Choose a rod to drop it on.`);render();if(lesson||wheels)lessonTalk('picked');return;
   }
-  if(i===sel){sel=null;say('Put it back.');render();if(lesson)lessonTalk('back');return}
+  if(i===sel){sel=null;say('Put it back.');render();if(lesson||wheels)lessonTalk('back');return}
   const top=pegs[sel][pegs[sel].length-1],dst=pegs[i][pegs[i].length-1];
   const why=whyNot(sel,i);if(why){reject(i,why);return}
   if(bm){const a=sel;sel=null;bmAnswer(a,i);return}
@@ -836,7 +836,7 @@ function select(i){
   if(tutorActive()){const after=togo(),cost=after-(before-1);
     if(cost>0)say(`Off the optimal path: that move costs ${cost} extra move${cost>1?'s':''}. Undo to take it back.`,'bad');
     tutorBadge(cost>0)}
-  if(lesson&&pegs[2].length!==n)lessonTalk('moved');
+  if((lesson||wheels)&&pegs[2].length!==n)lessonTalk('moved');
   checkWin();
 }
 
@@ -1415,7 +1415,7 @@ function routeHash(){
   return false;
 }
 window.addEventListener('hashchange',routeHash);
-function clearModes(){if(run){clearInterval(run.cd);clearTimeout(run.cdHide)}document.body.classList.remove('counting');$('countdown').className='countdown';$('countdown').innerHTML='';run=null;pz=null;vr=null;if(bm){clearTimeout(bm.wait);bm=null}lesson=null;guideNext=null;document.body.classList.remove('sr','pz','vr','bm','lesson');$('levelsBtn').textContent='Menu'}
+function clearModes(){if(run){clearInterval(run.cd);clearTimeout(run.cdHide)}document.body.classList.remove('counting');$('countdown').className='countdown';$('countdown').innerHTML='';run=null;pz=null;vr=null;if(bm){clearTimeout(bm.wait);bm=null}lesson=null;wheels=false;guideNext=null;document.body.classList.remove('sr','pz','vr','bm','lesson','wheels');$('levelsBtn').textContent='Menu'}
 function startVariant(rule,k){
   stopSolve();clearInterval(timer);clearModes();
   vr={rule,par:parFor(rule,k)};
@@ -2001,7 +2001,7 @@ const range=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
 const GUIDE=[
   {id:'learn',part:'basics',title:'Learn the moves',goal:'learn4',
    text:'The whole game: move the tower to the Goal rod, one disk at a time, and never put a bigger disk on a smaller one. A green outline shows you the quickest way.',
-   rungs:[{id:'learn3',play:{kind:'learn',n:3,label:'3 disks, with hints',sub:'hints'}},{id:'learn4',play:{kind:'learn',n:4,label:'4 disks, with hints',sub:'hints'}}],
+   rungs:[{id:'learn3',play:{kind:'learn',n:3,label:'3 disks, with training wheels',long:'the green outline shows the way',sub:'hints'}},{id:'learn4',play:{kind:'learn',n:4,label:'4 disks, with training wheels',long:'the green outline shows the way',sub:'hints'}}],
    extra:[{id:'learn3s',play:{kind:'level',n:3,label:'3 disks on your own'}},{id:'learn4s',play:{kind:'level',n:4,label:'4 disks on your own'}}]},
   {id:'classic',part:'basics',title:'Classic',goal:'cl5',
    text:{relaxed:'Now on your own, one disk at a time. Every extra disk doubles the work: 5 disks takes 31 moves at best, 10 disks takes 1,023. Fewer moves earn more stars.',
@@ -2015,19 +2015,28 @@ const GUIDE=[
    dare:"Think you've got Hanoi figured out? Start at 4 and climb as high as you dare. At 6 disks it gets seriously hard, and 8 is even harder! 😈",
    more:'From 6 disks it gets seriously hard, and 8 is even harder.',
    full:'Every variant, with more rules and bigger towers, is waiting in the full game. Tap All modes whenever you like.',
-   rungs:[{id:'co4',play:{kind:'variant',rule:'color',n:4,label:'4 disks, no clock',sub:'try it'}},...range(5,8).map(k=>vrItem('color',k,{id:'co'+k}))]},
+   extra:[{id:'co4s',base:'co4',play:{kind:'variant',rule:'color',n:4,label:'4 disks, training wheels off',sub:'no wheels'}}],
+   rungs:[{id:'co4',play:{kind:'variant',rule:'color',n:4,wheels:true,long:'the green outline shows the way',label:'4 disks, with training wheels',sub:'wheels'}},...range(5,8).map(k=>vrItem('color',k,{id:'co'+k}))]},
+  {id:'flip',part:'adv',title:'Flip',goal:'fl4',
+   text:'Every move turns the disk upside down, and every disk has to finish the right way up. Upside-down disks are striped and marked ▼.',
+   dare:'It feels easy at first. Climb to 8 and see how it treats you.',
+   more:'Every extra disk doubles the moves.',
+   full:'Flip puzzles are where it really bites: find them in the full game under All modes.',
+   extra:[{id:'fl3s',base:'fl3',play:{kind:'variant',rule:'flip',n:3,label:'3 disks, training wheels off',sub:'no wheels'}}],
+   rungs:[{id:'fl3',play:{kind:'variant',rule:'flip',n:3,wheels:true,long:'the green outline shows the way',label:'3 disks, with training wheels',sub:'wheels'}},...range(4,8).map(k=>vrItem('flip',k,{id:'fl'+k}))]},
+  {id:'summit',part:'adv',title:'The summit: Clash × Flip',goal:'fc4',
+   text:'Every move turns a disk upside down, the colour rule still applies, and every disk has to finish the right way up. The hardest mode in Towers+.',
+   dare:"Get to 8 if you dare: its creator hasn't solved it yet. 😈",
+   more:"8 disks is still unsolved by its creator.",
+   full:'Everything you have seen, and more, is in the full game under All modes.',
+   extra:[{id:'fc3s',base:'fc3',play:{kind:'variant',rule:'flipcolor',n:3,label:'3 disks, training wheels off',sub:'no wheels'}}],
+   rungs:[{id:'fc3',play:{kind:'variant',rule:'flipcolor',n:3,wheels:true,long:'the green outline shows the way',label:'3 disks, with training wheels',sub:'wheels'}},...range(4,8).map(k=>vrItem('flipcolor',k,{id:'fc'+k}))]},
   {id:'best',part:'adv',title:'Best move',goal:'bm4',
    text:"Quick-fire positions: make the one move that gets you closest to finishing. Every position needs a certain number of moves to solve, and the best move brings that number down by one. Start with a practice round; the real rounds are timed.",
    dare:'Each extra disk makes the positions harder to read.',
    more:'Bigger towers make the positions harder to read.',
    full:'Best move works with every game, Clash × Flip included: find it in the full game under All modes.',
    rungs:[{id:'bmp',play:{kind:'bmprac',label:'Practice round',chip:'Try',sub:'no clock'}},...range(4,8).map(k=>({id:'bm'+k,play:{kind:'bm',n:k,label:`${k} disks, 10 positions`,sub:'timed'}}))]},
-  {id:'summit',part:'adv',title:'The summit: Clash × Flip',goal:'fc4',
-   text:'Every move turns a disk upside down, the colour rule still applies, and every disk has to finish the right way up. The hardest mode in Towers+.',
-   dare:"Get to 8 if you dare: its creator hasn't solved it yet. 😈",
-   more:"8 disks is still unsolved by its creator.",
-   full:'Everything you have seen, and more, is in the full game under All modes.',
-   rungs:[{id:'fc3',play:{kind:'variant',rule:'flipcolor',n:3,label:'3 disks, no clock',sub:'try it'}},...range(4,8).map(k=>vrItem('flipcolor',k,{id:'fc'+k}))]},
   {id:'daily',part:'adv',title:'Daily puzzle',goal:'daily',
    text:"That's the guide done: you're off on your own now! For a fun quickie, try the daily puzzle: a new scrambled tower every day, the same for everyone, sometimes with a twist. Come back tomorrow for a new one.",
    rungs:[{id:'daily',relaxed:{kind:'daily',mode:'moves',label:"today's puzzle",sub:'fewest moves'},race:{kind:'daily',mode:'speed',label:"today's puzzle",sub:'speedrun'}}]}
@@ -2042,6 +2051,7 @@ const gFromScores=()=>!gGet('reset');
 const gScored=it=>it.play?gDoneSpec(it.play):gDoneSpec(it.relaxed)||gDoneSpec(it.race);
 const gDone=it=>gGet(gRecKey(it.id))==='1'||(gFromScores()&&gScored(it));
 function gDoneSpec(s){
+  if(s.wheels)return false;
   switch(s.kind){
     case 'learn':return gGet('learn'+s.n)==='1'||(s.n===3&&gGet('learn')==='1');
     case 'level':return !!bestFor(s.n);
@@ -2084,7 +2094,8 @@ function gLadder(st){
 // the small line under an item: its result if played, otherwise what it is
 function gSub(it){
   const s=gSpec(it);let r='';
-  if(!gFromScores()&&!gDone(it))return s.sub||it.sub||(s.kind==='variant'||s.kind==='level'?'par '+(s.kind==='level'?2**s.n-1:parFor(s.rule,s.n)).toLocaleString():s.kind==='run'||s.kind==='vrun'?`${s.n-2} levels in a row`:'');
+  if(s.wheels)return gDone(it)?'Done':s.long;
+  if(!gFromScores()&&!gDone(it))return s.long||s.sub||it.sub||(s.kind==='variant'||s.kind==='level'?'par '+(s.kind==='level'?2**s.n-1:parFor(s.rule,s.n)).toLocaleString():s.kind==='run'||s.kind==='vrun'?`${s.n-2} levels in a row`:'');
   if(s.kind==='level'){const b=bestFor(s.n);if(b)r='★'.repeat(starsFor(s.n,b))+' · '+b.moves.toLocaleString()+' moves'}
   else if(s.kind==='run'){const b=srBest(s.n);if(b)r='Record '+fmtMs(b.ms)}
   else if(s.kind==='variant'){const b=vrBest(s.rule,s.n);if(b)r='★'.repeat(vrStars(parFor(s.rule,s.n),b))+' · '+b.moves.toLocaleString()+' moves'}
@@ -2094,7 +2105,7 @@ function gSub(it){
   else if(gDoneSpec(s))r='Done';
   if(!r&&gDone(it))r='Done in '+(gStyle()==='race'?'Relaxed':'Race');
   if(r)return r;
-  if(s.sub||it.sub)return s.sub||it.sub;
+  if(s.long||s.sub||it.sub)return s.long||s.sub||it.sub;
   if(s.kind==='variant'||s.kind==='level')return 'par '+(s.kind==='level'?2**s.n-1:parFor(s.rule,s.n)).toLocaleString();
   if(s.kind==='run'||s.kind==='vrun')return `${s.n-2} levels in a row`;
   return '';
@@ -2128,7 +2139,7 @@ const G_ICO={
   daily:'<svg viewBox="0 0 76 54"><rect x="18" y="8" width="40" height="40" rx="6" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M18 19h40M28 3v9M48 3v9" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><circle cx="38" cy="33" r="5" fill="#e2462c"/></svg>',
   best:'<svg viewBox="0 0 76 54"><circle cx="38" cy="27" r="21" fill="none" stroke="currentColor" stroke-width="3.5"/><circle cx="38" cy="27" r="12" fill="none" stroke="currentColor" stroke-width="3.5"/><circle cx="38" cy="27" r="4.5" fill="#e2462c"/></svg>'
 };
-const gIcon=key=>key==='colours'?VR.color.ico.replace('class="ico"',''):key==='summit'?VR.flipcolor.ico.replace('class="ico"',''):G_ICO[key]||'';
+const gIcon=key=>key==='colours'?VR.color.ico.replace('class="ico"',''):key==='flip'?VR.flip.ico.replace('class="ico"',''):key==='summit'?VR.flipcolor.ico.replace('class="ico"',''):G_ICO[key]||'';
 // the steps, in order: learn, style, classic, then the fork until the advanced modes are switched on
 function gSteps(){
   const out=[{key:'learn',stop:GUIDE[0]},{key:'style'},{key:'classic',stop:GUIDE[1]}];
@@ -2185,7 +2196,9 @@ function guideLaunch(id){
     case 'learn':startLesson(s.n);break;
     case 'level':chooseLevel(s.n);break;
     case 'run':startRun({kind:'levels',target:s.n});break;
-    case 'variant':startVariant(s.rule,s.n);break;
+    case 'variant':startVariant(s.rule,s.n);
+      if(s.wheels){wheels=true;document.body.classList.add('wheels');render();say(`Training wheels on: the green outline shows the quickest next move. ${VR_SHORT[s.rule]}`)}
+      break;
     case 'vrun':startRun({kind:'variant',rule:s.rule,target:s.n});break;
     case 'daily':startDaily(todayKey(),s.mode);break;
     case 'bmprac':startBest('classic',3,true);break;
@@ -2210,12 +2223,17 @@ function showWin(){
     const cur=GI[guideCur],st=cur.stop,after=gStopAfter(st),s=gSpec(cur);
     let main=null,alt=null,note='';
     if(st.id==='learn'){
-      const four=s.n===4,next4={go:'learn4',text:'Move on: 4 disks, with hints'},nextStop=after;
-      if(s.kind==='learn'){main={go:cur.id+'s',text:`Try ${s.n} disks on your own`};alt=four?nextStop:next4}
+      const four=s.n===4,next4={go:'learn4',text:'Move on: 4 disks, with training wheels'},nextStop=after;
+      if(s.kind==='learn'){main={go:cur.id+'s',text:`Training wheels off: ${s.n} disks`};alt=four?nextStop:next4}
       else main=four?nextStop:next4;
     }else{
-      const i=st.rungs.indexOf(cur),nr=st.rungs[i+1];
-      if(nr){
+      const i=st.rungs.indexOf(cur.base?GI[cur.base]:cur),nr=st.rungs[i+1];
+      if(s.wheels){
+        main={go:cur.id+'s',text:`Training wheels off: ${s.n} disks`};
+        if(nr)alt={go:nr.id,text:`Add a disk: ${gSpec(nr).n} disks`};
+        note='Now try it without the green outline.';
+        $('again').style.display='none';
+      }else if(nr){
         const ns=gSpec(nr);
         main={go:nr.id,text:s.kind==='bmprac'?'Start the real round':(ns.kind==='run'||ns.kind==='vrun'?'Add a disk: speedrun 3 → '+ns.n:`Add a disk: ${ns.n} disks`)};
         alt=after;
@@ -2223,7 +2241,7 @@ function showWin(){
       }else{main=after;if(st.id==='daily')note="That's the whole guide. Everything else is in the full game under All modes, and there's a new daily puzzle tomorrow.";else note="You've reached the top of this step. There are even bigger towers in the full game: open All modes from the guide any time."}
     }
     // relaxed play: a perfect game makes moving on the big button; anything less offers a retry first
-    const relaxed=st.id==='learn'||(gGet('style')!=='race'&&!['run','vrun','daily','bmprac'].includes(s.kind));
+    const relaxed=!s.wheels&&(st.id==='learn'||(gGet('style')!=='race'&&!['run','vrun','daily','bmprac'].includes(s.kind)));
     if(relaxed){
       const perfect=/^(Perfect|Flawless)/.test($('winTitle').textContent);
       $('again').style.display='none';
@@ -2344,7 +2362,16 @@ function startLesson(k=3){
   n=k;newGame();
   boardEl.focus({preventScroll:true});
 }
-const lessonNext=()=>pegs.reduce((t,p)=>t+p.length,0)===n?solveFrom()[0]:null;   // no hint while the board is being rebuilt
+// the quickest next move and how many moves are left, for any rule (none while the board is being rebuilt)
+function hintInfo(){
+  if(pegs.reduce((t,p)=>t+p.length,0)!==n)return null;
+  const rule=ruleNow();
+  if(rule==='classic'){const sv=solveFrom();return {next:sv[0],left:sv.length}}
+  const six=isFlip(rule),code=six?code6(pegs,ori):codeOf(pegs),{rv}=bmTable(rule,n);
+  const o=bmOptions(rule,n,code).find(x=>x.best);
+  return {next:o?[o.a,o.b]:null,left:rv[code]};
+}
+const lessonNext=()=>{const h=hintInfo();return h&&h.next};
 function lessonHint(){
   for(const el of pegsEl.querySelectorAll('.peg.hint'))el.classList.remove('hint');
   const nx=lessonNext();if(!nx)return;
@@ -2352,10 +2379,11 @@ function lessonHint(){
   if(i!==null&&pegsEl.children[i])pegsEl.children[i].classList.add('hint');
 }
 function lessonTalk(ev){
-  const nx=lessonNext(),left=ev==='moved'?solveFrom().length:0;
+  const nx=lessonNext(),left=ev==='moved'?(hintInfo()||{left:0}).left:0;
   if(ev==='start')say(n===3?'Move the whole tower to the Goal rod. Tap the rod with the green outline to pick up its top disk.':'Same idea, one disk more. Follow the green outline, and watch the pattern repeat.');
   else if(ev==='picked')say(nx&&sel===nx[0]?'Now tap the green rod to drop it there.':'You can drop it on any rod where it fits. The green outline shows the quickest way.');
   else if(ev==='back')say('Put back. Tap the green rod to pick up its top disk.');
+  else if(ev==='moved'&&wheels)say(`${left} move${left>1?'s':''} to go if you follow the green outline.`);
   else if(ev==='moved')say(moves===1?'Nice! One disk at a time, and never a bigger disk on a smaller one. Keep following the green outline.':`${left} move${left>1?'s':''} to go if you follow the green outline.`,moves===1?'good':'');
 }
 function lessonDone(){
@@ -2375,12 +2403,12 @@ function lessonDone(){
 /* ---- mode popups: shown the first time you open a mode; tick the box to see one every time ---- */
 const FAM_TIPS={
   classic:['Classic','<p>The original Tower of Hanoi: move the whole tower to the Goal rod, one disk at a time, and never put a bigger disk on a smaller one.</p><p>New to it? The guide teaches it with hints, one disk at a time. Or skip it: the rules are always under Rules.</p>'],
-  color:['Colour Clash','<p>Disks are red, green and blue in turn, and a disk may never land on one of its own colour. The pattern you know from Classic stops working.</p><p>The guide eases you in from 4 disks. Or skip it: the rules are always under Rules.</p>'],
-  flip:['Flip','<p>Every move turns the disk upside down, and every disk has to finish the right way up. Upside-down disks are striped and marked ▼.</p><p>It feels easy at first; the puzzles are where it bites. The rules are always under Rules.</p>'],
-  flipcolor:['Clash × Flip','<p>The crossover: every move turns the disk upside down, the colour rule still applies, and every disk has to finish the right way up. The hardest game in Towers+. 😈</p><p>The guide starts you on 3 disks. Or skip it: the rules are always under Rules.</p>'],
+  color:['Colour Clash','<p>Disks are red, green and blue in turn, and a disk may never land on one of its own colour. The pattern you know from Classic stops working.</p><p>The guide eases you in on 4 disks, with training wheels. Or skip it: the rules are always under Rules.</p>'],
+  flip:['Flip','<p>Every move turns the disk upside down, and every disk has to finish the right way up. Upside-down disks are striped and marked ▼.</p><p>It feels easy at first; the puzzles are where it bites. The guide starts you on 3 disks, with training wheels. Or skip it: the rules are always under Rules.</p>'],
+  flipcolor:['Clash × Flip','<p>The crossover: every move turns the disk upside down, the colour rule still applies, and every disk has to finish the right way up. The hardest game in Towers+. 😈</p><p>The guide starts you on 3 disks, with training wheels. Or skip it: the rules are always under Rules.</p>'],
   more:['More variants','<p>Two more rules to try: <strong>Neighbours</strong> (move only between rods next to each other) and <strong>One-way</strong> (clockwise only).</p><p>Pick one with the buttons below the games. The rules are always under Rules.</p>']
 };
-const FAM_GUIDE={classic:()=>gDone(GI.learn4)?'classic':'learn',color:()=>'colours',flipcolor:()=>'summit'};
+const FAM_GUIDE={classic:()=>gDone(GI.learn4)?'classic':'learn',color:()=>'colours',flip:()=>'flip',flipcolor:()=>'summit'};
 const TIPS={
   levels:['Classic','<p>The original Tower of Hanoi. Move the whole tower to the Goal rod, one disk at a time, and never put a bigger disk on a smaller one.</p><p>Start with 3 disks and add one at a time. Each extra disk doubles the work. ★★★ means you used the fewest moves possible.</p>'],
   speed:['Speedrun','<p>Race the clock instead of counting moves. A run plays every level from 3 disks up to the one you pick, back to back, after a 3, 2, 1 countdown.</p><p>Lowest total time wins, with split times for each level. The switch works in Classic, Puzzles and Variants.</p>'],
@@ -2406,7 +2434,7 @@ function renderTipReset(){const n=hiddenTips().length,b=$('tipReset');b.textCont
 $('tipReset').onclick=()=>{hiddenTips().forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});renderTipReset()};
 renderTipReset();
 $('tipOk').onclick=closeTip;
-$('tipGuide').onclick=()=>{const f=tipKey&&tipKey.slice(4),to=FAM_GUIDE[f]&&FAM_GUIDE[f]();closeTip();if(!to)return;if(to==='colours'||to==='summit')gSet('adv','on');showGuide(to)};
+$('tipGuide').onclick=()=>{const f=tipKey&&tipKey.slice(4),to=FAM_GUIDE[f]&&FAM_GUIDE[f]();closeTip();if(!to)return;if(to==='colours'||to==='flip'||to==='summit')gSet('adv','on');showGuide(to)};
 tipEl.addEventListener('pointerdown',e=>{if(e.target===tipEl)closeTip()});
 
 newGame();
