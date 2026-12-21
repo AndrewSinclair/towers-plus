@@ -282,6 +282,62 @@ body.vr .controls button{flex:1 1 28%}
 .mini b.dn{background:var(--acc);opacity:1}
 .win .inner{max-height:100%;overflow:auto;width:min(460px,100%)}
 @media (orientation:landscape) and (max-height:560px){.splits{grid-template-columns:repeat(3,minmax(0,1fr));width:min(520px,100%);font-size:13px}.win .inner{width:min(560px,100%)}}
+/* ---- guide (#welcome): a path of stops for new players ---- */
+.guide{position:fixed;inset:0;z-index:4;background:var(--bg);display:none}
+.guide.show{display:block}
+.gIn{height:100%;max-width:640px;margin:0 auto;display:flex;flex-direction:column;padding:clamp(12px,2.5vh,28px) max(4vw,14px) 0}
+.gHead{flex:none;display:flex;align-items:flex-start;gap:10px}
+.gHead .titleBox{flex:1}
+.gHead .tagline{display:block}
+.gTop{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;font-size:14px;font-weight:700;color:var(--mute)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:3px;background:var(--line);border-radius:12px}
+.seg button{border:0;background:none;min-height:34px;border-radius:9px;color:var(--mute);font-size:14px;padding:0 12px}
+.seg button[aria-pressed=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px #0002}
+.gScroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;margin:12px -6px 0;padding:4px 6px 28px}
+.gStop{position:relative;padding:0 0 18px 46px}
+.gStop::before{content:"";position:absolute;left:16px;top:36px;bottom:2px;width:2px;background:var(--line)}
+.gStop:last-child::before{display:none}
+.gNum{position:absolute;left:0;top:0;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--panel);border:2px solid var(--line);font:800 16px/1 "Baloo 2",sans-serif;color:var(--mute)}
+.gStop.cur .gNum{border-color:var(--acc);color:var(--acc)}
+.gStop.done .gNum{background:var(--ok);border-color:var(--ok);color:#fff}
+.gStop h3{margin:3px 0 2px;font:800 20px/1.15 "Baloo 2",sans-serif;color:var(--ink)}
+.gStop>p{margin:0 0 8px;font-size:14px;line-height:1.4;color:var(--mute)}
+.gItems{display:flex;flex-wrap:wrap;gap:6px}
+.gItem{flex:1 1 140px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;min-height:52px;padding:5px 12px;border-radius:12px;text-align:left;font-size:15px;line-height:1.2}
+.gItem small{font-size:12px;font-weight:700;color:var(--mute)}
+.gItem.done strong::before{content:"✓ ";color:var(--ok)}
+.gItem.next{background:var(--acc);border-color:var(--acc);color:#fff}
+.gItem.next small{color:#fffd}.gItem.next.done strong::before{color:#fff}
+.gTag{display:inline-block;margin-left:6px;padding:0 7px;border-radius:99px;background:#f3c623;color:#2a1d14;font-size:11px;font-weight:800;vertical-align:1px}
+.gCard{margin:0 0 18px 46px;padding:14px 16px;border-radius:16px;background:var(--panel);border:1px solid var(--line)}
+.gCard h3{margin:0 0 4px;font:800 20px/1.15 "Baloo 2",sans-serif;color:var(--ink)}
+.gCard p{margin:0 0 10px;font-size:14px;line-height:1.45;color:var(--mute)}
+.gCard.fork{border:2px solid var(--acc);margin-left:0}
+.gCard .gBtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.gCard .gBtns button{min-height:50px;font-size:15px;line-height:1.2;padding:4px 10px}
+.gCard .gBtns .big{display:flex;flex-direction:column;align-items:center;justify-content:center}
+.gCard .gBtns small{font-size:12px;font-weight:600;opacity:.85}
+.gCard .note{font-size:12px;margin:8px 0 0}
+.gPart{margin:6px 0 12px;font:800 13px/1 Nunito,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.gFoot{display:flex;justify-content:center;margin-top:4px}
+.gFoot button{min-height:46px}
+.guideBtn{position:relative;display:inline-flex;align-items:center;gap:6px}
+.guideBtn .dot{position:absolute;top:-4px;right:-4px;width:12px;height:12px;border-radius:50%;background:var(--acc);border:2px solid var(--bg)}
+@media (orientation:landscape) and (max-height:560px){
+  .gIn{max-width:none;padding:10px max(env(safe-area-inset-right),14px) 0 max(env(safe-area-inset-left),14px)}
+  .gHead .tagline,.gHead .sub{display:none}.gHead{align-items:center}.gHead h1{font-size:26px}
+  .gTop{margin-top:6px}.gScroll{margin-top:8px}
+  .gStop h3,.gCard h3{font-size:18px}.gItem{flex:1 1 120px;min-height:44px}
+}
+/* lesson + best-move practice */
+body.lesson #solve,body.lesson .size{display:none}
+body.lesson .controls button{flex:1 1 40%}
+/* mode popups */
+.tipBody{color:var(--ink);font-size:15px;line-height:1.5}
+.tipBody p{margin:0 0 8px}
+.tipAlways{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;font-weight:700;color:var(--mute);cursor:pointer}
+.tipAlways input{width:20px;height:20px;accent-color:var(--acc)}
+#tipSheet{z-index:8}
 @media(prefers-reduced-motion:reduce){.disk,.peg{transition:none}.shake{animation:none}}
 </style>
 </head>
@@ -292,7 +348,7 @@ body.vr .controls button{flex:1 1 28%}
       <h1>Towers<span class="plus">+</span></h1>
       <p class="sub" id="gameSub">Goal: move the stack to the Goal rod.</p>
     </div>
-    <div class="hbtns"><button id="levelsBtn">Levels</button><button id="rulesBtn">Rules</button></div>
+    <div class="hbtns"><button id="levelsBtn">Menu</button><button id="rulesBtn">Rules</button></div>
   </header>
 
   <div class="stats">
@@ -356,6 +412,7 @@ body.vr .controls button{flex:1 1 28%}
         <p class="tagline">The Tower of Hanoi, plus puzzles, variants and speedruns</p>
         <p class="sub" id="startSub">Pick a level. Fewer moves earn more stars.</p>
       </div>
+      <button id="guideBtn" class="guideBtn" aria-label="Guide"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 8.5l-2 5-5 2 2-5z" fill="currentColor"/></svg>Guide<span class="dot" id="guideDot" hidden></span></button>
       <button id="rulesBtn2">Rules</button>
       <button class="dailyBar" id="dailyBar" aria-haspopup="dialog">
         <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 10h18M8 3v4M16 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="15.5" r="2" fill="currentColor"/></svg>
@@ -366,7 +423,7 @@ body.vr .controls button{flex:1 1 28%}
     </header>
     <div class="modeRow">
       <div class="tabs" role="tablist">
-        <button class="tab on" role="tab" data-mode="levels" aria-selected="true">Levels</button>
+        <button class="tab on" role="tab" data-mode="levels" aria-selected="true">Classic</button>
         <button class="tab" role="tab" data-mode="puzzle" aria-selected="false">Puzzles</button>
         <button class="tab" role="tab" data-mode="variant" aria-selected="false">Variants</button>
         <button class="tab" role="tab" data-mode="best" aria-selected="false">Best move</button>
@@ -374,6 +431,7 @@ body.vr .controls button{flex:1 1 28%}
       <button class="srToggle" id="srToggle" aria-pressed="false"><span class="sw" aria-hidden="true"></span>Speedrun</button>
     </div>
     <div class="view" id="viewLevels">
+      <p class="srIntro">The original puzzle: move the whole tower to the Goal rod, one disk at a time, never a bigger disk on a smaller one.</p>
       <div class="prog"><div class="bar"><i id="progBar"></i></div><span id="progText"></span></div>
       <div class="levels" id="levels"></div>
       <div class="startFoot">
@@ -411,6 +469,7 @@ body.vr .controls button{flex:1 1 28%}
       <div class="levels" id="bmSizes"></div>
       <div class="startFoot">
         <span id="bmTotal"></span>
+        <button class="link" id="bmPractice">Practice (no clock)</button>
         <button class="link" id="resetBm">Reset best moves</button>
       </div>
     </div>
@@ -431,6 +490,27 @@ body.vr .controls button{flex:1 1 28%}
     </div>
   </div>
 </section>
+
+<section class="guide" id="guide" aria-label="Guide">
+  <div class="gIn">
+    <header class="gHead">
+      <div class="titleBox">
+        <h1>Towers<span class="plus">+</span></h1>
+        <p class="tagline">Welcome! New here? Start at the top.</p>
+      </div>
+      <button id="gAll">All modes</button>
+    </header>
+    <div class="gTop"><span id="gProg"></span><div class="seg" role="group" aria-label="Play style"><button id="gRelaxed" aria-pressed="true">Relaxed</button><button id="gRace" aria-pressed="false">Race</button></div></div>
+    <div class="gScroll" id="gScroll"></div>
+  </div>
+</section>
+
+<section class="rules sheet" id="tipSheet" aria-label="About this mode"><div class="card">
+  <h2 id="tipTitle"></h2>
+  <div class="tipBody" id="tipBody"></div>
+  <label class="tipAlways"><input type="checkbox" id="tipAlways"> Show this every time</label>
+  <button class="pri" id="tipOk">Got it</button>
+</div></section>
 
 <section class="rules sheet" id="dailySheet" aria-label="Daily puzzle"><div class="card">
   <h2 id="dTitle">Daily puzzle</h2>
@@ -469,6 +549,7 @@ body.vr .controls button{flex:1 1 28%}
       <kbd>Esc</kbd> cancel · <kbd>U</kbd> or <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo ·
       <kbd>R</kbd> restart · <kbd>+</kbd> <kbd>−</kbd> disks · <kbd>L</kbd> menu · <kbd>S</kbd> speedrun on/off (in the menu) · <kbd>D</kbd> daily puzzle · <kbd>B</kbd> best move (in the menu)</p>
     <p class="keys"><strong style="color:var(--ink)">Watching a solution:</strong> <kbd>Space</kbd> play or pause · <kbd>←</kbd> <kbd>→</kbd> step · <kbd>Home</kbd> <kbd>End</kbd> jump · <kbd>+</kbd> <kbd>−</kbd> speed · <kbd>Esc</kbd> done</p>
+    <div class="themeRow"><span>New to Towers+?</span><button id="rulesGuide">Open the guide</button></div>
     <div class="themeRow"><span>Appearance</span><button id="themeBtn"></button></div>
     <button class="pri" id="rulesClose">Got it</button>
   </div></section>
@@ -491,6 +572,8 @@ const diskColor=d=>{
 const $=id=>document.getElementById(id);
 const pegsEl=$('pegs'),boardEl=$('board'),msgEl=$('msg'),nSel=$('n');
 let run=null,pz=null,vr=null,bm=null,pzEnd=null,n=3,pegs,sel=null,cursor=0,moves=0,history=[],t0=null,timer=null,solving=null,won=false,drag=null,ori=[],flipAnim=0;
+// guide: lesson = the coached first game; fromGuide = this game was started from the guide; guideCur/guideNext = its item and the one after
+let lesson=null,fromGuide=false,guideCur=null,guideNext=null;
 // ori[d]: 1 when disk d is upside down (flip variants only)
 const flipNow=()=>!!(vr&&isFlip(vr.rule)),downCount=()=>ori.slice(1,n+1).filter(Boolean).length;
 
@@ -523,6 +606,7 @@ function newGame(){
   tutorBadge(false);
   say('Tap a rod to pick up its top disk, then tap where it goes.');
   render();
+  if(lesson)lessonTalk('start');
 }
 
 function say(t,cls=''){msgEl.textContent=t;msgEl.className='msg '+cls}
@@ -556,9 +640,10 @@ function render(){
   if(bm){
     $('lblMoves').textContent='Mistakes';$('lblMin').textContent='Position';$('lblTime').textContent='Time';$('lblBest').textContent='Your best';
     $('moves').textContent=bm.mistakes;
-    minEl.textContent=Math.min(bm.idx+1,BM_COUNT);const sm0=document.createElement('small');sm0.textContent='of '+BM_COUNT;minEl.append(sm0);
-    $('time').textContent=fmtMs(bmMs());
-    const b=bmBest(bm.rule,n);bestEl.textContent=b?fmtMs(b.score):'—';
+    minEl.textContent=Math.min(bm.idx+1,bm.count);const sm0=document.createElement('small');sm0.textContent='of '+bm.count;minEl.append(sm0);
+    if(bm.practice){$('lblTime').textContent='Moves to finish';$('time').textContent=bm.idx<bm.count?bmTable(bm.rule,n).rv[codeOf(pegs)]:0;$('lblBest').textContent='Clock';bestEl.textContent='Off'}
+    else{$('time').textContent=fmtMs(bmMs());
+    const b=bmBest(bm.rule,n);bestEl.textContent=b?fmtMs(b.score):'—'}
   }else if(run){
     const st=run.steps[run.k];
     $('lblMin').textContent=run.kind==='puzzle'?'Par':'Level';$('lblTime').textContent='Run time';$('lblBest').textContent='Record';
@@ -591,6 +676,7 @@ function render(){
     if(b){const sm=document.createElement('small');sm.textContent='in '+fmt(b.secs);bestEl.append(sm)}
   }
   $('undo').disabled=!history.length||won||!!solving;
+  if(lesson&&!won)lessonHint();
 }
 
 const ruleNow=()=>vr?vr.rule:'classic';
@@ -642,9 +728,9 @@ function select(i){
   if(won||solving||(bm&&bm.lock)||(run&&run.counting))return;
   if(sel===null){
     if(!pegs[i].length){reject(i,'That rod is empty — pick one with a disk.');return}
-    sel=i;say(`Picked up disk ${pegs[i][pegs[i].length-1]}. Choose a rod to drop it on.`);render();return;
+    sel=i;say(`Picked up disk ${pegs[i][pegs[i].length-1]}. Choose a rod to drop it on.`);render();if(lesson)lessonTalk('picked');return;
   }
-  if(i===sel){sel=null;say('Put it back.');render();return}
+  if(i===sel){sel=null;say('Put it back.');render();if(lesson)lessonTalk('back');return}
   const top=pegs[sel][pegs[sel].length-1],dst=pegs[i][pegs[i].length-1];
   const why=whyNot(sel,i);if(why){reject(i,why);return}
   if(bm){const a=sel;sel=null;bmAnswer(a,i);return}
@@ -653,6 +739,7 @@ function select(i){
   if(tutorActive()){const after=togo(),cost=after-(before-1);
     if(cost>0)say(`Off the optimal path: that move costs ${cost} extra move${cost>1?'s':''}. Undo to take it back.`,'bad');
     tutorBadge(cost>0)}
+  if(lesson&&pegs[2].length!==n)lessonTalk('moved');
   checkWin();
 }
 
@@ -751,7 +838,7 @@ function runLevelDone(){
   $('again').style.display=nx?'':'none';$('again').classList.remove('solo');$('again').textContent='Run again';
   $('toLevels').textContent='Speedrun menu';
   render();
-  $('win').classList.add('show');
+  showWin();
   say('Run complete!','good');
   $('harder').focus({preventScroll:true});
 }
@@ -771,7 +858,7 @@ function puzzleDone(){
   $('again').style.display='';$('again').classList.toggle('solo',!nx);$('again').textContent='Retry this puzzle';
   $('toLevels').textContent='Puzzle menu';
   render();
-  $('win').classList.add('show');
+  showWin();
   say(moves===pz.par?'Solved at par!':'Solved!','good');
   $(nx?'harder':'again').focus({preventScroll:true});
 }
@@ -789,13 +876,14 @@ function variantDone(){
   $('again').style.display='';$('again').classList.toggle('solo',!more);$('again').textContent='Retry';
   $('toLevels').textContent='Variants menu';
   render();
-  $('win').classList.add('show');
+  showWin();
   say('Solved!','good');
   $(more?'harder':'again').focus({preventScroll:true});
 }
 function checkWin(){
   if(pegs[2].length!==n)return;
   if(flipNow()&&downCount()){const k=downCount();say(`Every disk is on the Goal rod, but ${k===1?'one is':k+' are'} still upside down. Keep going!`,'bad');return}
+  if(lesson)return lessonDone();
   if(run)return runLevelDone();
   if(pz)return puzzleDone();
   if(vr)return variantDone();
@@ -813,7 +901,7 @@ function checkWin(){
   $('again').classList.toggle('solo',!more);
   $('again').textContent=more?'Play again with the same disks':'Play again';
   render();
-  $('win').classList.add('show');
+  showWin();
   say('Solved!','good');
   $(n<16?'harder':'again').focus({preventScroll:true});
 }
@@ -1175,7 +1263,7 @@ function dailyDone(){
   $('again').style.display='';$('again').classList.remove('solo');$('again').textContent='Retry';
   $('toLevels').textContent='Menu';
   render();
-  $('win').classList.add('show');
+  showWin();
   say('Solved!','good');
   $('harder').focus({preventScroll:true});
 }
@@ -1192,6 +1280,8 @@ const RULE_SLUG={adjacent:'neighbours',oneway:'oneway',color:'colours',flip:'fli
 const SLUG_RULE={neighbours:'adjacent',neighbors:'adjacent',adjacent:'adjacent',oneway:'oneway',colours:'color',colors:'color',color:'color',flip:'flip',flipcolours:'flipcolor',flipcolors:'flipcolor'};
 const slugPart=rule=>rule&&rule!=='classic'?RULE_SLUG[rule]+'-':'';
 function currentHash(){
+  if(lesson)return '#learn';
+  if(bm&&bm.practice)return '#best-practice';
   if(bm)return `#best-${slugPart(bm.rule)}${bm.n}`;
   if(run)return run.kind==='levels'?`#level-${run.target}-speed`:run.kind==='puzzle'?`#puzzle-${slugPart(run.rule)}${run.target}-${run.i+1}-speed`:`#${RULE_SLUG[run.rule]}-${run.target}-speed`;
   if(pz&&pz.daily)return `#daily-${pz.daily.mode}`;
@@ -1200,13 +1290,16 @@ function currentHash(){
   return `#level-${n}`;
 }
 let booted=false;
-function syncHash(){if(booted)setHash(startEl.classList.contains('show')?'':currentHash())}
+function syncHash(){if(booted)setHash(guideEl.classList.contains('show')?'#welcome':startEl.classList.contains('show')?'':currentHash())}
 function routeHash(){
   const h=location.hash;
   if(!h||h==='#')return false;
-  if(h===currentHash()&&!startEl.classList.contains('show')&&!won)return true;
+  if(h==='#welcome'||h==='#guide'){if(!guideEl.classList.contains('show'))showGuide();return true}
+  if(h===currentHash()&&!startEl.classList.contains('show')&&!guideEl.classList.contains('show')&&!won)return true;
+  if(h==='#learn'){guideLaunch('learn3');return true}
+  if(h==='#best-practice'){startBest('classic',3,true);return true}
   const p=h.slice(1).toLowerCase().split('-'),num=v=>/^\d+$/.test(v||'')?+v:NaN,speed=p[p.length-1]==='speed';
-  $('dailySheet').classList.remove('show');$('shareSheet').classList.remove('show');rulesEl.classList.remove('show');
+  $('dailySheet').classList.remove('show');$('shareSheet').classList.remove('show');rulesEl.classList.remove('show');guideEl.classList.remove('show');
   if(p[0]==='level'){const k=num(p[1]);if(k>=MINN&&k<=MAXN){speed?startRun({kind:'levels',target:k}):chooseLevel(k);return true}}
   if(p[0]==='best'){const rule=SLUG_RULE[p[1]]||'classic';if(rule!=='classic')p.splice(1,1);const k=num(p[1]);if(k>=BM_MINN&&k<=BM_MAXN){startBest(rule,k);return true}}
   if(p[0]==='puzzle'){const rule=SLUG_RULE[p[1]]||'classic';if(rule!=='classic')p.splice(1,1);
@@ -1225,7 +1318,7 @@ function routeHash(){
   return false;
 }
 window.addEventListener('hashchange',routeHash);
-function clearModes(){if(run){clearInterval(run.cd);clearTimeout(run.cdHide)}document.body.classList.remove('counting');$('countdown').className='countdown';$('countdown').innerHTML='';run=null;pz=null;vr=null;if(bm){clearTimeout(bm.wait);bm=null}document.body.classList.remove('sr','pz','vr','bm');$('levelsBtn').textContent='Levels'}
+function clearModes(){if(run){clearInterval(run.cd);clearTimeout(run.cdHide)}document.body.classList.remove('counting');$('countdown').className='countdown';$('countdown').innerHTML='';run=null;pz=null;vr=null;if(bm){clearTimeout(bm.wait);bm=null}lesson=null;guideNext=null;document.body.classList.remove('sr','pz','vr','bm','lesson');$('levelsBtn').textContent='Menu'}
 function startVariant(rule,k){
   stopSolve();clearInterval(timer);clearModes();
   vr={rule,par:parFor(rule,k)};
@@ -1236,7 +1329,7 @@ function startVariant(rule,k){
   say(`${VR[rule].name}, ${k} disks, par ${vr.par.toLocaleString()}. ${VR_SHORT[rule]}`);
   boardEl.focus({preventScroll:true});
 }
-$('vrRules').addEventListener('click',e=>{const b=e.target.closest('.rcard');if(b)showVrList(b.dataset.rule)});
+$('vrRules').addEventListener('click',e=>{const b=e.target.closest('.rcard');if(b){showVrList(b.dataset.rule);tipFor('rule-'+b.dataset.rule)}});
 $('vrList').addEventListener('click',e=>{const b=e.target.closest('.lvl');if(!b)return;if(speedOn)startRun({kind:'variant',rule:vrView,target:+b.dataset.n});else startVariant(vrView,+b.dataset.n)});
 $('vrBack').onclick=showVrRules;
 /* ---- puzzles ---- */
@@ -1348,7 +1441,7 @@ function setPzRule(rule){
   pzRule=rule;try{localStorage.setItem('hanoi-pzRule',rule)}catch(e){}
   renderPzRules();
 }
-$('pzRules').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.rule===pzRule)return;setPzRule(b.dataset.rule);showPzSizes()});
+$('pzRules').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.rule===pzRule)return;setPzRule(b.dataset.rule);showPzSizes();if(b.dataset.rule!=='classic')tipFor('rule-'+b.dataset.rule)});
 function renderPzSizes(){
   const html=[],rule=pzRule,lo=pzMinN(rule),hi=pzMaxN(rule);let sAll=0,stAll=0;
   renderPzRules();
@@ -1437,9 +1530,9 @@ function bmOptions(rule,k,code){
   return out;
 }
 // positions that are reachable, not nearly solved, not the plain starting stack, and have at least one wrong move
-function bmRound(rule,k){
+function bmRound(rule,k,count=BM_COUNT){
   const {rv,f}=bmTable(rule,k),minLeft=Math.max(3,k),picked=new Set();let guard=0;
-  while(picked.size<BM_COUNT&&guard++<100000){
+  while(picked.size<count&&guard++<100000){
     const c=Math.floor(Math.random()*P3[k]);
     if(c===0||picked.has(c)||(f&&f[c]<0)||rv[c]<minLeft)continue;
     if(!bmOptions(rule,k,c).some(o=>!o.best))continue;
@@ -1448,19 +1541,21 @@ function bmRound(rule,k){
   return [...picked];
 }
 const bmMs=()=>bm&&bm.t0?(bm.end||Date.now())-bm.t0:0;
-function startBest(rule,k){
+function startBest(rule,k,practice=false){
   stopSolve();clearInterval(timer);clearModes();
   n=k;
-  bm={rule,n:k,codes:bmRound(rule,k),idx:0,mistakes:0,t0:Date.now(),end:null,lock:false,wait:null};
+  const count=practice?3:BM_COUNT;
+  bm={rule,n:k,practice,count,codes:bmRound(rule,k,count),idx:0,mistakes:0,t0:Date.now(),end:null,lock:false,wait:null};
   if(rule!=='classic')vr={rule,par:0};
   document.body.classList.add('bm');
   $('levelsBtn').textContent='Menu';
   startEl.classList.remove('show');$('win').classList.remove('show');
   sel=null;moves=0;history=[];won=false;t0=null;
   bmShow();
-  timer=setInterval(()=>$('time').textContent=fmtMs(bmMs()),100);
+  if(!practice)timer=setInterval(()=>$('time').textContent=fmtMs(bmMs()),100);
   syncHash();
-  say(`Position 1 of ${BM_COUNT}: make the best move. The clock is running.`+(rule==='classic'?'':' '+VR_SHORT[rule]));
+  say(practice?'Practice, no clock. Make the move that brings "Moves to finish" down by one.'
+    :`Position 1 of ${BM_COUNT}: make the best move. The clock is running.`+(rule==='classic'?'':' '+VR_SHORT[rule]));
   boardEl.focus({preventScroll:true});
 }
 function bmShow(){
@@ -1471,30 +1566,44 @@ function bmShow(){
 function bmAnswer(a,b){
   const code=bm.codes[bm.idx],opts=bmOptions(bm.rule,n,code),pick=opts.find(o=>o.a===a&&o.b===b);
   bm.lock=true;
+  const rv=bmTable(bm.rule,n).rv,left=rv[code];
   if(pick&&pick.best){
     const d=pick.d,was=pegsEl.querySelector(`.disk[data-d="${d}"]`),from=was&&was.getBoundingClientRect();
     pegs[b].push(pegs[a].pop());render();if(from)flyDisk(d,from);
-    say(bm.idx+1<BM_COUNT?`Right! Position ${bm.idx+2} of ${BM_COUNT}.`:'Right!','good');
-    bm.wait=setTimeout(bmNext,450);
+    if(bm.practice)say(`Right! That takes it from ${left} to ${left-1} moves to finish.`,'good');
+    else say(bm.idx+1<BM_COUNT?`Right! Position ${bm.idx+2} of ${BM_COUNT}.`:'Right!','good');
+    bm.wait=setTimeout(bmNext,bm.practice?1800:450);
   }else{
     bm.mistakes++;
-    const right=opts.find(o=>o.best);
-    reject(b,`Not the best move (+5 s). The best was disk ${right.d} from rod ${right.a+1} to rod ${right.b+1}.`);
+    const right=opts.find(o=>o.best),after=rv[moveCode(code,a,b,pick.d)];
+    if(bm.practice)reject(b,`Not quite: that leaves ${after} moves to finish. The best move, disk ${right.d} to rod ${right.b+1}, leaves ${left-1}.`);
+    else reject(b,`Not the best move (+5 s). The best was disk ${right.d} from rod ${right.a+1} to rod ${right.b+1}.`);
     bm.wait=setTimeout(()=>{
       const was=pegsEl.querySelector(`.disk[data-d="${right.d}"]`),from=was&&was.getBoundingClientRect();
       pegs[right.b].push(pegs[right.a].pop());render();if(from)flyDisk(right.d,from);
       const el=pegsEl.children[right.b];if(el)el.classList.add('hint');
-      bm.wait=setTimeout(bmNext,1400);
+      bm.wait=setTimeout(bmNext,bm.practice?2600:1400);
     },500);
   }
 }
 function bmNext(){
   bm.idx++;
-  if(bm.idx<BM_COUNT){bmShow();return}
+  if(bm.idx<bm.count){bmShow();return}
   bmDone();
 }
 function bmDone(){
   bm.end=Date.now();won=true;clearInterval(timer);bm.lock=false;
+  if(bm.practice){
+    try{localStorage.setItem('hanoi-g-bmprac','1')}catch(e){}
+    $('winTitle').textContent=bm.mistakes?'Practice done!':'Perfect practice!';
+    $('winText').textContent=`You found the best move ${bm.count-bm.mistakes} of ${bm.count} times. The real round has 10 positions against the clock, and each wrong move adds 5 seconds.`;
+    $('splits').hidden=true;
+    $('harder').style.display='';$('harder').textContent='Start the real round';
+    $('again').style.display='';$('again').classList.remove('solo');$('again').textContent='Practice again';
+    $('toLevels').textContent='Best move menu';
+    render();showWin();say('Practice complete!','good');$('harder').focus({preventScroll:true});
+    return;
+  }
   const ms=bm.end-bm.t0,score=ms+bm.mistakes*BM_PENALTY,prev=bmBest(bm.rule,n);
   const isBest=!prev||score<prev.score;
   if(isBest){try{localStorage.setItem(bmKey(bm.rule,n),JSON.stringify({score,ms,mistakes:bm.mistakes}))}catch(e){}}
@@ -1508,7 +1617,7 @@ function bmDone(){
   $('again').style.display='';$('again').classList.toggle('solo',!more);$('again').textContent='Play again';
   $('toLevels').textContent='Best move menu';
   render();
-  $('win').classList.add('show');
+  showWin();
   say('Round complete!','good');
   $('again').focus({preventScroll:true});
 }
@@ -1525,8 +1634,9 @@ function renderBmSizes(){
   $('bmTotal').textContent=`${played}/${BM_MAXN-BM_MINN+1} sizes played`;
   $('resetBm').textContent='Reset best moves';$('resetBm').classList.remove('arm');
 }
-$('bmRules').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.rule===bmRule)return;setBmRule(b.dataset.rule);renderBmSizes()});
+$('bmRules').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.rule===bmRule)return;setBmRule(b.dataset.rule);renderBmSizes();if(b.dataset.rule!=='classic')tipFor('rule-'+b.dataset.rule)});
 $('bmSizes').addEventListener('click',e=>{const b=e.target.closest('.lvl');if(b)startBest(bmRule,+b.dataset.n)});
+$('bmPractice').onclick=()=>startBest(bmRule,3,true);
 {let arm=null;$('resetBm').onclick=()=>{const btn=$('resetBm');
   if(!btn.classList.contains('arm')){btn.classList.add('arm');btn.textContent=`Tap again to erase ${ruleLabel(bmRule)} best moves`;clearTimeout(arm);arm=setTimeout(renderBmSizes,3000);return}
   clearTimeout(arm);for(let k=BM_MINN;k<=BM_MAXN;k++){try{localStorage.removeItem(bmKey(bmRule,k))}catch(e){}}renderBmSizes()}}
@@ -1558,13 +1668,14 @@ function setSpeed(on){
   setMode(mode);
   if(mode==='variant'&&vrView===null)renderVrRules();
 }
-$('srToggle').onclick=()=>setSpeed(!speedOn);
+$('srToggle').onclick=()=>{setSpeed(!speedOn);if(speedOn)tipFor('speed')};
 function showStart(toMode){
   stopSolve();clearInterval(timer);sel=null;
+  fromGuide=false;guideEl.classList.remove('show');
   const wasDaily=!run&&pz&&pz.daily;
   const wasBm=bm&&{rule:bm.rule,n:bm.n};
   const wasRun=run&&runSpec(),wasPz=!run&&!wasDaily&&pz,wasVr=!run&&!pz&&!bm&&vr&&{rule:vr.rule,n};
-  if(run||pz||vr||bm){clearModes();n=+nSel.value;newGame()}
+  if(run||pz||vr||bm||lesson){clearModes();n=+nSel.value;newGame()}
   rulesEl.classList.remove('show');
   $('win').classList.remove('show');
   const next=renderLevels();renderTargets();renderDailyBar();
@@ -1580,17 +1691,19 @@ function showStart(toMode){
   const f=wasRun?grid.querySelector(wasRun.kind==='puzzle'?`[data-i="${wasRun.i}"]`:`[data-n="${wasRun.target}"]`):mode==='variant'?grid.querySelector(wasVr?`[data-n="${wasVr.n<vmax(wasVr.rule)?wasVr.n+1:wasVr.n}"]`:'button'):mode==='best'?grid.querySelector(wasBm?`[data-n="${wasBm.n}"]`:'.lvl'):mode==='puzzle'?grid.querySelector(wasPz?`[data-i="${wasPz.i}"]`:'.lvl'):grid.querySelector(`[data-n="${speedOn?Math.min(MAXN,(next??MAXN)):(won&&n<MAXN?n+1:next??n)}"]`);
   if(f&&matchMedia('(hover:hover)').matches)f.focus({preventScroll:true});
   syncHash();
+  renderGuideDot();
+  tipFor(mode==='levels'&&speedOn?'speed':mode);
 }
 function startGrid(){return mode==='best'?$('bmSizes'):mode==='levels'&&speedOn?targetsEl:mode==='puzzle'?(pzView===null?$('pzSizes'):$('pzList')):mode==='variant'?(vrView===null?$('vrRules'):$('vrList')):levelsEl}
 function chooseLevel(k){
-  if(run||pz||vr||bm)clearModes();
+  if(run||pz||vr||bm||lesson)clearModes();
   startEl.classList.remove('show');
   if(k===n)newGame();else setN(k);
   boardEl.focus({preventScroll:true});
 }
 levelsEl.addEventListener('click',e=>{const b=e.target.closest('.lvl');if(b)chooseLevel(+b.dataset.n)});
 targetsEl.addEventListener('click',e=>{const b=e.target.closest('.lvl');if(b)startRun(+b.dataset.n)});
-for(const t of document.querySelectorAll('.tab'))t.onclick=()=>setMode(t.dataset.mode);
+for(const t of document.querySelectorAll('.tab'))t.onclick=()=>{setMode(t.dataset.mode);tipFor(t.dataset.mode)};
 let armT=null;
 $('resetProg').onclick=()=>{
   const btn=$('resetProg');
@@ -1657,6 +1770,8 @@ document.addEventListener('keydown',e=>{
   const k=e.key;
   if($('dailySheet').classList.contains('show')){if(k==='Escape'){e.preventDefault();$('dailySheet').classList.remove('show')}return}
   if($('shareSheet').classList.contains('show')){if(k==='Escape'){e.preventDefault();$('shareSheet').classList.remove('show')}return}
+  if(tipEl.classList.contains('show')){if(k==='Escape'||k==='Enter'){e.preventDefault();closeTip()}return}
+  if(guideEl.classList.contains('show'))return;
   if(startEl.classList.contains('show')&&!rulesEl.classList.contains('show')){
     if(k==='s'||k==='S'){e.preventDefault();setSpeed(!speedOn);return}
     if(k==='p'||k==='P'){e.preventDefault();setMode('puzzle');return}
@@ -1671,7 +1786,7 @@ document.addEventListener('keydown',e=>{
     if(step){e.preventDefault();const j=i<0?0:Math.max(0,Math.min(cards.length-1,i+step));cards[j].focus()}
     return;
   }
-  if((k==='l'||k==='L')&&!rulesEl.classList.contains('show'))return act0(()=>showStart());
+  if((k==='l'||k==='L')&&!rulesEl.classList.contains('show'))return act0(menuBack);
   const act=fn=>{e.preventDefault();boardEl.dataset.kb=1;fn();};
   if(solving){
     if(e.target.tagName==='BUTTON'&&(k===' '||k==='Enter'))return;
@@ -1680,7 +1795,9 @@ document.addEventListener('keydown',e=>{
     return;
   }
   if(won){
-    if(bm){if(e.target.tagName==='BUTTON')return;if(k==='Enter'||k===' '||k==='r'||k==='R')act(()=>startBest(bm.rule,bm.n));return}
+    if(guideNext&&e.target.tagName!=='BUTTON'&&(k==='Enter'||k===' '))return act(guideAdvance);
+    if(lesson){if(e.target.tagName==='BUTTON')return;if(k==='r'||k==='R')act(newGame);return}
+    if(bm){if(e.target.tagName==='BUTTON')return;if(k==='Enter'||k===' '||k==='r'||k==='R')act(()=>startBest(bm.rule,bm.n,bm.practice));return}
     if(run){if(e.target.tagName==='BUTTON')return;const nx=runNextPuzzle();if((k==='Enter'||k===' ')&&nx)act(()=>startNextPuzzleRun(nx));else if(k==='Enter'||k===' '||k==='r'||k==='R')act(()=>startRun(runSpec()));return}
     if(vr&&!pz){if(e.target.tagName==='BUTTON')return;if(k==='r'||k==='R')act(newGame);else if(k==='Enter'||k===' ')act(()=>n<vmax(vr.rule)?startVariant(vr.rule,n+1):newGame());return}
     if(pz&&pz.daily){if(e.target.tagName==='BUTTON')return;const dd=pz.daily;if(k==='r'||k==='R')act(()=>startDaily(dd.date,dd.mode));else if(k==='Enter'||k===' ')act(()=>startDaily(dd.date,dd.mode==='speed'?'moves':'speed'));return}
@@ -1700,7 +1817,7 @@ document.addEventListener('keydown',e=>{
   if(k==='u'||k==='U'||((e.ctrlKey||e.metaKey)&&(k==='z'||k==='Z')))return act(undo);
   if((k==='t'||k==='T')&&vr&&vr.rule==='color'&&!run&&!pz&&!bm)return act(toggleTutor);
   if(k==='r'||k==='R')return act(restart);
-  if(run||pz||vr)return;
+  if(run||pz||vr||lesson)return;
   if(k==='+'||k==='=')return act(()=>setN(n+1));
   if(k==='-'||k==='_')return act(()=>setN(n-1));
 });
@@ -1716,16 +1833,223 @@ syncTheme();
 $('rulesClose').onclick=()=>rulesEl.classList.remove('show');
 rulesEl.addEventListener('pointerdown',e=>{if(e.target===rulesEl)rulesEl.classList.remove('show')});
 const ro=new ResizeObserver(()=>render());ro.observe(pegsEl);
-document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
-const restart=()=>bm?startBest(bm.rule,bm.n):run?startRun(runSpec()):newGame();
+document.addEventListener('touchmove',e=>{if(!e.target.closest('.gScroll'))e.preventDefault()},{passive:false});   // the guide's list is the one thing that scrolls
+const restart=()=>bm?startBest(bm.rule,bm.n,bm.practice):run?startRun(runSpec()):newGame();
 $('reset').onclick=restart;
 $('solve').onclick=startSolve;
-$('again').onclick=()=>bm?startBest(bm.rule,bm.n):run?startRun(runSpec()):newGame();
-$('harder').onclick=()=>{if(bm)return startBest(bm.rule,bm.n<BM_MAXN?bm.n+1:bm.n);if(run){const nx=runNextPuzzle();return nx?startNextPuzzleRun(nx):startRun(runSpec())}if(pz&&pz.daily)return startDaily(pz.daily.date,pz.daily.mode==='speed'?'moves':'speed');if(vr&&!pz)return startVariant(vr.rule,n+1);if(pz){const nx=nextPuzzle(pz.n,pz.i,pz.rule);return nx&&startPuzzle(nx.n,nx.i,pz.rule)}setN(n+1)};
-$('toLevels').onclick=()=>showStart();
-$('levelsBtn').onclick=()=>showStart();
+$('again').onclick=()=>bm?startBest(bm.rule,bm.n,bm.practice):run?startRun(runSpec()):newGame();
+$('harder').onclick=()=>{if(guideNext)return guideAdvance();if(bm&&bm.practice)return startBest(bm.rule,4);if(bm)return startBest(bm.rule,bm.n<BM_MAXN?bm.n+1:bm.n);if(run){const nx=runNextPuzzle();return nx?startNextPuzzleRun(nx):startRun(runSpec())}if(pz&&pz.daily)return startDaily(pz.daily.date,pz.daily.mode==='speed'?'moves':'speed');if(vr&&!pz)return startVariant(vr.rule,n+1);if(pz){const nx=nextPuzzle(pz.n,pz.i,pz.rule);return nx&&startPuzzle(nx.n,nx.i,pz.rule)}setN(n+1)};
+$('toLevels').onclick=menuBack;
+$('levelsBtn').onclick=menuBack;
 $('rulesBtn2').onclick=()=>rulesEl.classList.add('show');
 nSel.onchange=()=>setN(+nSel.value);
+
+/* ================= guide: a path through the best of Towers+ for new players ================= */
+const guideEl=$('guide'),tipEl=$('tipSheet');
+const gGet=k=>{try{return localStorage.getItem('hanoi-g-'+k)}catch(e){return null}},gSet=(k,v)=>{try{localStorage.setItem('hanoi-g-'+k,v)}catch(e){}};
+const gStyle=()=>gGet('style')==='race'?'race':'relaxed';
+// each item: label + what it starts in each style (play = same in both); done/sub read the scores the game already keeps
+const lvItem=(k,extra={})=>({...extra,relaxed:{kind:'level',n:k,label:`${k} disks`},race:{kind:'run',n:k,label:`Speedrun 3 → ${k}`}});
+const vrItem=(rule,k,extra={})=>({...extra,relaxed:{kind:'variant',rule,n:k,label:`${k} disks`},race:{kind:'vrun',rule,n:k,label:`Speedrun 3 → ${k}`}});
+const GUIDE=[
+  {id:'learn',part:'basics',title:'Learn the moves',
+   text:'The whole game: move the tower to the Goal rod, one disk at a time, and never put a bigger disk on a smaller one.',
+   items:[{id:'learn3',play:{kind:'learn',label:'3 disks',sub:'with hints'}},{id:'learn4',play:{kind:'level',n:4,label:'4 disks',sub:'on your own'}}]},
+  {id:'classic',part:'basics',title:'Classic',
+   text:{relaxed:'Bigger towers. Every extra disk doubles the work: 6 disks takes 63 moves at best, 10 disks takes 1,023. Fewer moves earn more stars.',
+         race:'Speedruns: every level from 3 disks up, back to back, against the clock. It starts after a 3, 2, 1 countdown.'},
+   items:[lvItem(6,{id:'cl6'}),lvItem(10,{id:'cl10',tag:{relaxed:'The big one',race:"Creator's favourite"}})]},
+  {id:'colours',part:'adv',title:'Three colours',
+   text:'Disks are red, green and blue in turn, and a disk may never land on one of its own colour. The usual pattern stops working, and from 6 disks you really have to think.',
+   items:[{id:'co4',play:{kind:'variant',rule:'color',n:4,label:'4 disks',sub:'try the rule, no clock'}},vrItem('color',6,{id:'co6'}),vrItem('color',7,{id:'co7'})]},
+  {id:'daily',part:'adv',title:'Daily puzzle',
+   text:'A new scrambled puzzle every day, the same for everyone. Sometimes classic, sometimes with a twist. Come back tomorrow for a new one.',
+   items:[{id:'daily',relaxed:{kind:'daily',mode:'moves',label:"Today's puzzle",sub:'fewest moves'},race:{kind:'daily',mode:'speed',label:"Today's puzzle",sub:'speedrun'}}]},
+  {id:'best',part:'adv',title:'Best move',
+   text:"Quick-fire positions: make the one move that gets you closest to finishing. Every position needs a certain number of moves to solve, and the best move brings that number down by one. Start with a practice round; the real round is timed.",
+   items:[{id:'bmp',play:{kind:'bmprac',label:'Practice',sub:'3 positions, no clock'}},{id:'bm4',play:{kind:'bm',n:4,label:'Real round',sub:'10 positions, timed'}}]},
+  {id:'summit',part:'adv',title:'The summit: Flip + colours',
+   text:'Every move turns a disk upside down, the colour rule still applies, and every disk has to finish the right way up. The hardest mode in Towers+.',
+   items:[vrItem('flipcolor',6,{id:'fc6'}),vrItem('flipcolor',7,{id:'fc7'}),vrItem('flipcolor',8,{id:'fc8',tag:{relaxed:'Unsolved by its creator 😈',race:'The hardest run 😈'}})]}
+];
+const GI={};for(const st of GUIDE)for(const it of st.items){it.stop=st;GI[it.id]=it}
+const gSpec=it=>it.play||it[gStyle()];
+const gOrder=()=>GUIDE.filter(st=>st.part==='basics'||gGet('adv')==='on').flatMap(st=>st.items);
+// an item counts as done if it was played in either style
+const gDone=it=>it.play?gDoneSpec(it.play):gDoneSpec(it.relaxed)||gDoneSpec(it.race);
+function gDoneSpec(s){
+  switch(s.kind){
+    case 'learn':return gGet('learn')==='1';
+    case 'level':return !!bestFor(s.n);
+    case 'run':return !!srBest(s.n);
+    case 'variant':return !!vrBest(s.rule,s.n);
+    case 'vrun':return !!srBestOf({kind:'variant',rule:s.rule,target:s.n});
+    case 'daily':return !!dailyBest(todayKey(),s.mode);
+    case 'bmprac':return gGet('bmprac')==='1';
+    case 'bm':return !!bmBest('classic',s.n);
+  }
+  return false;
+}
+// the small line under an item: its result if played, otherwise what it is
+function gSub(it){
+  const s=gSpec(it);let r='';
+  if(s.kind==='level'){const b=bestFor(s.n);if(b)r='★'.repeat(starsFor(s.n,b))+' · '+b.moves.toLocaleString()+' moves'}
+  else if(s.kind==='run'){const b=srBest(s.n);if(b)r='Record '+fmtMs(b.ms)}
+  else if(s.kind==='variant'){const b=vrBest(s.rule,s.n);if(b)r='★'.repeat(vrStars(parFor(s.rule,s.n),b))+' · '+b.moves.toLocaleString()+' moves'}
+  else if(s.kind==='vrun'){const b=srBestOf({kind:'variant',rule:s.rule,target:s.n});if(b)r='Record '+fmtMs(b.ms)}
+  else if(s.kind==='daily'){const b=dailyBest(todayKey(),s.mode);if(b)r='Done today · '+(s.mode==='speed'?fmtMs(b.ms):b.moves.toLocaleString()+' moves')}
+  else if(s.kind==='bm'){const b=bmBest('classic',s.n);if(b)r='Best '+fmtMs(b.score)}
+  else if(gDoneSpec(s))r='Done';
+  if(!r&&gDone(it))r='Done in '+(gStyle()==='race'?'Relaxed':'Race');
+  if(r)return r;
+  if(s.sub||it.sub)return s.sub||it.sub;
+  if(s.kind==='variant'||s.kind==='level')return 'par '+(s.kind==='level'?2**s.n-1:parFor(s.rule,s.n)).toLocaleString();
+  if(s.kind==='run'||s.kind==='vrun')return `${s.n-2} levels in a row`;
+  return '';
+}
+const gText=st=>typeof st.text==='string'?st.text:st.text[gStyle()];
+function renderGuide(){
+  const order=gOrder(),nextIt=order.find(it=>!gDone(it)),adv=gGet('adv')==='on',chosen=!!gGet('style');
+  const all=GUIDE.flatMap(st=>st.items),doneAll=all.filter(gDone).length;
+  $('gProg').textContent=`${doneAll} of ${all.length} done`;
+  $('gRelaxed').setAttribute('aria-pressed',gStyle()==='relaxed');$('gRace').setAttribute('aria-pressed',gStyle()==='race');
+  const stopHTML=(st,num)=>{
+    const done=st.items.every(gDone),cur=nextIt&&nextIt.stop===st;
+    return `<div class="gStop${done?' done':''}${cur?' cur':''}" id="g-${st.id}"><span class="gNum" aria-hidden="true">${done?'✓':num}</span><h3>${st.title}</h3><p>${gText(st)}</p><div class="gItems">${st.items.map(it=>{
+      const s=gSpec(it),d=gDone(it),tag=it.tag&&(it.tag[gStyle()]);
+      return `<button class="gItem${d?' done':''}${it===nextIt?' next':''}" data-id="${it.id}"><strong>${s.label}${tag?`<span class="gTag">${tag}</span>`:''}</strong><small>${gSub(it)}</small></button>`}).join('')}</div></div>`;
+  };
+  let h='<div class="gPart">The basics</div>';
+  h+=stopHTML(GUIDE[0],1);
+  if(!chosen)h+=`<div class="gCard" id="gStyleCard"><h3>How do you like to play?</h3><p>Pick one; you can switch any time with the buttons at the top.</p><div class="gBtns"><button class="big" data-style="relaxed"><strong>Relaxed</strong><small>No clock. Fewest moves, earn stars.</small></button><button class="big" data-style="race"><strong>Race</strong><small>Speedruns against the clock.</small></button></div></div>`;
+  h+=stopHTML(GUIDE[1],2);
+  if(!adv)h+=`<div class="gCard fork" id="gFork"><h3>That's the classic game. Now the good part.</h3><p>Towers+ adds new rules that turn a puzzle you can learn by heart into one you have to think through every time. If you like a challenge, the advanced modes are where it gets really interesting.</p><div class="gBtns"><button class="pri" id="gAdvOn">Show me the advanced modes</button><button id="gAdvLater">Maybe later</button></div><p class="note">You can come back any time with the Guide button in the menu.</p></div>`;
+  else{h+='<div class="gPart">Advanced modes</div>';GUIDE.filter(st=>st.part==='adv').forEach((st,j)=>h+=stopHTML(st,j+3))}
+  h+=`<div class="gFoot"><button id="gAll2">See all modes ›</button></div>`;
+  $('gScroll').innerHTML=h;
+}
+function showGuide(scrollTo){
+  stopSolve();clearInterval(timer);sel=null;
+  if(run||pz||vr||bm||lesson){clearModes();n=+nSel.value;newGame()}
+  rulesEl.classList.remove('show');$('win').classList.remove('show');startEl.classList.remove('show');
+  fromGuide=false;gSet('seen','1');
+  renderGuide();
+  guideEl.classList.add('show');
+  const sc=$('gScroll'),target=scrollTo&&$(scrollTo)||sc.querySelector('.gItem.next');
+  sc.scrollTop=0;if(target&&target.offsetTop>sc.clientHeight*.6)sc.scrollTop=Math.max(0,target.offsetTop-sc.offsetTop-sc.clientHeight*.3);
+  syncHash();
+}
+function guideLaunch(id){
+  const it=GI[id];if(!it)return;
+  const s=gSpec(it);
+  guideEl.classList.remove('show');startEl.classList.remove('show');
+  switch(s.kind){
+    case 'learn':startLesson();break;
+    case 'level':chooseLevel(s.n);break;
+    case 'run':startRun({kind:'levels',target:s.n});break;
+    case 'variant':startVariant(s.rule,s.n);break;
+    case 'vrun':startRun({kind:'variant',rule:s.rule,target:s.n});break;
+    case 'daily':startDaily(todayKey(),s.mode);break;
+    case 'bmprac':startBest('classic',3,true);break;
+    case 'bm':startBest('classic',s.n);break;
+  }
+  fromGuide=true;guideCur=id;
+  $('levelsBtn').textContent='Guide';
+}
+// after a win from the guide: the main button goes to the next item on the path (or to the fork)
+function showWin(){
+  guideNext=null;$('shareBtn').hidden=!!(lesson||(bm&&bm.practice));   // nothing worth sharing from a lesson or practice
+  if(fromGuide&&guideCur){
+    const order=gOrder(),i=order.findIndex(it=>it.id===guideCur),nx=order[i+1];
+    if(nx){guideNext=nx.id;const s=gSpec(nx),same=nx.stop===GI[guideCur].stop;$('harder').style.display='';$('harder').textContent='Next: '+(same?s.label:nx.stop.title+(nx.stop.items.length>1?' · '+s.label:''))}
+    else if(gGet('adv')!=='on'){guideNext='fork';$('harder').style.display='';$('harder').textContent="What's next?"}
+    else{guideNext='end';$('harder').style.display='';$('harder').textContent='Back to the guide'}
+    $('toLevels').textContent='Back to the guide';
+  }
+  $('win').classList.add('show');
+}
+function guideAdvance(){const g=guideNext;guideNext=null;if(g==='fork')return showGuide('gFork');if(g==='end'||!GI[g])return showGuide();guideLaunch(g)}
+function menuBack(){if(fromGuide)showGuide();else showStart()}
+function renderGuideDot(){
+  const adv=GUIDE.filter(st=>st.part==='adv');
+  $('guideDot').hidden=!adv.some(st=>!st.items.some(gDone));   // something in the advanced modes still untried
+}
+$('gScroll').addEventListener('click',e=>{
+  const it=e.target.closest('.gItem');if(it)return guideLaunch(it.dataset.id);
+  const st=e.target.closest('[data-style]');if(st){gSet('style',st.dataset.style);renderGuide();return}
+  if(e.target.closest('#gAdvOn')){gSet('adv','on');renderGuide();const a=$('g-colours');if(a)$('gScroll').scrollTop=a.offsetTop-$('gScroll').offsetTop-12;return}
+  if(e.target.closest('#gAdvLater')){gSet('adv','later');showStart();return}
+  if(e.target.closest('#gAll2'))return showStart();
+});
+$('gRelaxed').onclick=()=>{gSet('style','relaxed');renderGuide()};
+$('gRace').onclick=()=>{gSet('style','race');renderGuide()};
+$('gAll').onclick=()=>showStart();
+$('guideBtn').onclick=()=>showGuide();
+$('rulesGuide').onclick=()=>showGuide();
+// a first visit with nothing saved opens the guide instead of the menu
+function firstVisit(){
+  if(gGet('seen'))return false;
+  try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^hanoi-(best|sr|pz|vr|bm|daily)/.test(k))return false}}catch(e){}
+  return true;
+}
+
+/* ---- the coached first game: a green outline shows the quickest next step ---- */
+function startLesson(){
+  stopSolve();clearInterval(timer);clearModes();
+  lesson={};document.body.classList.add('lesson');
+  startEl.classList.remove('show');
+  n=3;newGame();
+  boardEl.focus({preventScroll:true});
+}
+const lessonNext=()=>solveFrom()[0];
+function lessonHint(){
+  for(const el of pegsEl.querySelectorAll('.peg.hint'))el.classList.remove('hint');
+  const nx=lessonNext();if(!nx)return;
+  const i=sel===null?nx[0]:sel===nx[0]?nx[1]:null;
+  if(i!==null&&pegsEl.children[i])pegsEl.children[i].classList.add('hint');
+}
+function lessonTalk(ev){
+  const nx=lessonNext(),left=solveFrom().length;
+  if(ev==='start')say('Move the whole tower to the Goal rod. Tap the rod with the green outline to pick up its top disk.');
+  else if(ev==='picked')say(nx&&sel===nx[0]?'Now tap the green rod to drop it there.':'You can drop it on any rod where it fits. The green outline shows the quickest way.');
+  else if(ev==='back')say('Put back. Tap the green rod to pick up its top disk.');
+  else if(ev==='moved')say(moves===1?'Nice! One disk at a time, and never a bigger disk on a smaller one. Keep following the green outline.':`${left} move${left>1?'s':''} to go if you follow the green outline.`,moves===1?'good':'');
+}
+function lessonDone(){
+  won=true;clearInterval(timer);
+  const secs=elapsed(),min=2**n-1;
+  gSet('learn','1');recordLevel(n,moves,secs);
+  $('winTitle').textContent=moves===min?'Perfect!':'Solved!';
+  $('winText').textContent=(moves===min?`${moves} moves, the fewest possible. `:`${moves} moves. The fewest possible is ${min}. `)+"That's the whole game. Now try 4 disks on your own: the same idea, just one level deeper.";
+  $('splits').hidden=true;
+  $('harder').style.display='';$('harder').textContent='Try 4 disks';
+  $('again').style.display='';$('again').classList.remove('solo');$('again').textContent='Play again';
+  $('toLevels').textContent='Back to the guide';
+  render();showWin();say('Solved!','good');
+  $('harder').focus({preventScroll:true});
+}
+
+/* ---- mode popups: shown the first time you open a mode; tick the box to see one every time ---- */
+const TIPS={
+  levels:['Classic','<p>The original Tower of Hanoi. Move the whole tower to the Goal rod, one disk at a time, and never put a bigger disk on a smaller one.</p><p>Start with 3 disks and add one at a time. Each extra disk doubles the work. ★★★ means you used the fewest moves possible.</p>'],
+  speed:['Speedrun','<p>Race the clock instead of counting moves. A run plays every level from 3 disks up to the one you pick, back to back, after a 3, 2, 1 countdown.</p><p>Lowest total time wins, with split times for each level. The switch works in Classic, Puzzles and Variants.</p>'],
+  puzzle:['Puzzles','<p>Each puzzle starts from a scrambled position instead of a neat tower. Get every disk onto the Goal rod in as few moves as you can. Par is the fewest possible.</p><p>The buttons at the top add a variant\'s extra rule to the puzzles.</p>'],
+  variant:['Variants','<p>The same tower with one extra rule that changes how you have to think. Each variant has its own levels with a par to aim for.</p><p>Three colours and Flip + colours are the trickiest.</p>'],
+  best:['Best move','<p>Quick-fire: you\'re shown 10 positions in a row. In each one, make the single move that gets you closest to finishing.</p><p>Every position needs a certain number of moves to solve; the best move brings that number down by one. Your score is your time plus 5 seconds for each wrong move.</p><p>New to it? Try <strong>Practice</strong> at the bottom: 3 positions, no clock, with the number shown.</p>']
+};
+const RULE_TIP_EXTRA={color:' It starts to bite at 4 disks and gets genuinely hard from 6.',flip:' Upside-down disks are striped and marked ▼.',flipcolor:' Upside-down disks are striped and marked ▼. This is the hardest mode in Towers+.'};
+let tipKey=null;
+function tipFor(key){
+  let t=TIPS[key];
+  if(!t&&key.startsWith('rule-')){const r=key.slice(5);if(!VR[r])return;t=[VR[r].name,`<p>${VR[r].rule}${RULE_TIP_EXTRA[r]||''}</p>`]}
+  if(!t||tipEl.classList.contains('show'))return;
+  const st=gGet('tip-'+key);if(st==='seen')return;
+  tipKey=key;$('tipTitle').textContent=t[0];$('tipBody').innerHTML=t[1];$('tipAlways').checked=st==='always';
+  tipEl.classList.add('show');$('tipOk').focus({preventScroll:true});
+}
+function closeTip(){if(tipKey)gSet('tip-'+tipKey,$('tipAlways').checked?'always':'seen');tipKey=null;tipEl.classList.remove('show')}
+$('tipOk').onclick=closeTip;
+tipEl.addEventListener('pointerdown',e=>{if(e.target===tipEl)closeTip()});
 
 newGame();
 renderLevels();
@@ -1735,7 +2059,8 @@ renderDailyBar();
 // offline support on the hosted site (not inside claude.ai, which doesn't allow it)
 try{if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')&&window.top===window.self)navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 booted=true;
-routeHash();
+renderGuideDot();
+if(!routeHash()&&firstVisit())showGuide();
 }
 </script>
 </body>

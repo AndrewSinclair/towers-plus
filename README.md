@@ -4,6 +4,8 @@
 
 ## Modes
 
+- **Guide:** a path for new players, shown on a first visit and at `#welcome`. A coached 3-disk lesson, then Classic, then (optionally) the advanced modes: Three colours, the Daily puzzle, Best move (with a no-clock practice round) and Flip + colours. Players pick Relaxed (fewest moves) or Race (speedruns) once. The Guide button in the menu shows a dot while advanced stops are untried.
+
 - **Daily puzzle:** one scrambled position per calendar day (250–500 moves, sometimes with a variant rule, including Flip + colours), played for fewest moves or as a speedrun. Links like `#daily-speed` open the player's own *today* puzzle in that mode. The date comes from the player's device, never the link, so links can't unlock future puzzles.
 - **Levels:** 3 to 16 disks, with stars for solving in the fewest moves.
 - **Puzzles:** 9 scrambled starting positions per disk count, each with an exact par. Play them with the classic rules or with Neighbours, One-way, Colours or Flip (where some disks start upside down).
@@ -28,6 +30,8 @@ Every game has its own link, so you can send someone straight to it (add `-speed
 | `#puzzle-flip-5-3` (+ `-speed`) | 5-disk Flip puzzle #3 (also `neighbours`, `oneway`, `colours`) |
 | `#neighbours-6`, `#oneway-6`, `#colours-6`, `#flip-6`, `#flipcolours-6` (+ `-speed`) | that variant at 6 disks / speedrun from 3 to 6 disks |
 | `#daily-moves` / `#daily-speed` | today's daily puzzle |
+| `#welcome` | the guide for new players |
+| `#learn` / `#best-practice` | the coached first game / a Best move practice round |
 
 ## Keyboard
 
