@@ -337,6 +337,7 @@ body.vr .controls button{flex:1 1 28%}
 .gPlay{width:100%;flex:none}
 .gDare,.gModal .gDare{font-weight:800;color:var(--ink);margin:14px 0 0}
 .gFull,.gModal .gFull{font-size:13.5px;line-height:1.4;color:var(--mute);margin:12px 0 0}
+#guideReset.arm{background:var(--acc);border-color:var(--acc);color:#fff}
 .gWinNote{font-weight:700;color:var(--ink);margin:0 0 4px}
 .gItem.next small{color:#fffd}.gItem.next.done strong::before{color:#fff}
 .gTag{display:inline-block;margin-left:6px;padding:0 7px;border-radius:99px;background:#f3c623;color:#2a1d14;font-size:11px;font-weight:800;vertical-align:1px}
@@ -630,6 +631,7 @@ body.lesson .controls button{flex:1 1 40%}
     <p class="keys"><strong style="color:var(--ink)">Watching a solution:</strong> <kbd>Space</kbd> play or pause · <kbd>←</kbd> <kbd>→</kbd> step · <kbd>Home</kbd> <kbd>End</kbd> jump · <kbd>+</kbd> <kbd>−</kbd> speed · <kbd>Esc</kbd> done</p>
     <div class="themeRow"><span>New to Towers+?</span><button id="rulesGuide">Open the guide</button></div>
     <div class="themeRow"><span>Mode tips</span><button id="tipReset"></button></div>
+    <div class="themeRow"><span>Guide progress</span><button id="guideReset">Reset</button></div>
     <div class="themeRow"><span>Appearance</span><button id="themeBtn"></button></div>
     <button class="pri" id="rulesClose">Got it</button>
   </div></section>
@@ -2019,7 +2021,11 @@ const GI={};for(const st of GUIDE){for(const it of st.rungs){it.stop=st;GI[it.id
 const gSpec=it=>it.play||it[gStyle()];
 const gOrder=()=>GUIDE.filter(st=>st.part==='basics'||gGet('adv')==='on').flatMap(st=>st.rungs);
 // an item counts as done if it was played in either style
-const gDone=it=>it.play?gDoneSpec(it.play):gDoneSpec(it.relaxed)||gDoneSpec(it.race);
+// a step counts as done from the player's scores, or, after a guide reset, only once it's finished from the guide again
+const gRecKey=id=>'done-'+(id==='daily'?'daily-'+todayKey():id);
+const gFromScores=()=>!gGet('reset');
+const gScored=it=>it.play?gDoneSpec(it.play):gDoneSpec(it.relaxed)||gDoneSpec(it.race);
+const gDone=it=>gGet(gRecKey(it.id))==='1'||(gFromScores()&&gScored(it));
 function gDoneSpec(s){
   switch(s.kind){
     case 'learn':return gGet('learn'+s.n)==='1'||(s.n===3&&gGet('learn')==='1');
@@ -2037,6 +2043,7 @@ function gDoneSpec(s){
 const gChip=it=>{const s=gSpec(it);return s.chip||String(s.n)};
 function gChipSub(it){
   const s=gSpec(it);
+  if(!gFromScores()&&!gDone(it))return s.sub||(s.kind==='run'||s.kind==='vrun'?'3 → '+s.n:s.kind==='level'?'par '+(2**s.n-1).toLocaleString():s.kind==='variant'?'par '+parFor(s.rule,s.n).toLocaleString():'');
   if(s.kind==='level'){const b=bestFor(s.n);if(b)return '★'.repeat(starsFor(s.n,b))}
   else if(s.kind==='variant'){const b=vrBest(s.rule,s.n);if(b)return '★'.repeat(vrStars(parFor(s.rule,s.n),b))}
   else if(s.kind==='run'||s.kind==='vrun'){const b=s.kind==='run'?srBest(s.n):srBestOf({kind:'variant',rule:s.rule,target:s.n});if(b)return fmtMs(b.ms)}
@@ -2062,6 +2069,7 @@ function gLadder(st){
 // the small line under an item: its result if played, otherwise what it is
 function gSub(it){
   const s=gSpec(it);let r='';
+  if(!gFromScores()&&!gDone(it))return s.sub||it.sub||(s.kind==='variant'||s.kind==='level'?'par '+(s.kind==='level'?2**s.n-1:parFor(s.rule,s.n)).toLocaleString():s.kind==='run'||s.kind==='vrun'?`${s.n-2} levels in a row`:'');
   if(s.kind==='level'){const b=bestFor(s.n);if(b)r='★'.repeat(starsFor(s.n,b))+' · '+b.moves.toLocaleString()+' moves'}
   else if(s.kind==='run'){const b=srBest(s.n);if(b)r='Record '+fmtMs(b.ms)}
   else if(s.kind==='variant'){const b=vrBest(s.rule,s.n);if(b)r='★'.repeat(vrStars(parFor(s.rule,s.n),b))+' · '+b.moves.toLocaleString()+' moves'}
@@ -2183,6 +2191,7 @@ function showWin(){
   guideNext=null;guideMoveOn=null;$('moveOn').hidden=true;$('gWinNote').hidden=true;
   $('shareBtn').hidden=!!(lesson||(bm&&bm.practice));   // nothing worth sharing from a lesson or practice
   if(fromGuide&&GI[guideCur]){
+    gSet(gRecKey(guideCur),'1');
     const cur=GI[guideCur],st=cur.stop,after=gStopAfter(st),s=gSpec(cur);
     let main=null,alt=null,note='';
     if(st.id==='learn'){
@@ -2238,6 +2247,18 @@ $('gRace').onclick=()=>{gSet('style','race');renderGuide()};
 $('gAll').onclick=()=>showStart();
 $('guideBtn').onclick=()=>showGuide();
 $('rulesGuide').onclick=()=>showGuide();
+// reset the guide: its steps start over; scores and hidden popups are kept
+{let arm=null;const b=$('guideReset');
+  const idle=()=>{b.classList.remove('arm');b.textContent='Reset';b.disabled=false};
+  b.onclick=()=>{
+    if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Are you sure? Tap again';clearTimeout(arm);arm=setTimeout(idle,4000);return}
+    clearTimeout(arm);
+    const drop=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('hanoi-g-')&&!k.startsWith('hanoi-g-tip-'))drop.push(k)}}catch(e){}
+    drop.forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});
+    gSet('reset','1');gSet('seen','1');
+    b.classList.remove('arm');b.textContent='Done: the guide starts over';b.disabled=true;arm=setTimeout(idle,3000);
+    renderGuideDot();
+  }}
 // a first visit with nothing saved opens the guide instead of the menu
 function firstVisit(){
   if(gGet('seen'))return false;
