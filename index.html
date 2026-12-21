@@ -2016,9 +2016,6 @@ const GUIDE=[
    more:'From 6 disks it gets seriously hard, and 8 is even harder.',
    full:'Every variant, with more rules and bigger towers, is waiting in the full game. Tap All modes whenever you like.',
    rungs:[{id:'co4',play:{kind:'variant',rule:'color',n:4,label:'4 disks, no clock',sub:'try it'}},...range(5,8).map(k=>vrItem('color',k,{id:'co'+k}))]},
-  {id:'daily',part:'adv',title:'Daily puzzle',goal:'daily',
-   text:'A new scrambled puzzle every day, the same for everyone. Sometimes classic, sometimes with a twist. Come back tomorrow for a new one.',
-   rungs:[{id:'daily',relaxed:{kind:'daily',mode:'moves',label:"today's puzzle",sub:'fewest moves'},race:{kind:'daily',mode:'speed',label:"today's puzzle",sub:'speedrun'}}]},
   {id:'best',part:'adv',title:'Best move',goal:'bm4',
    text:"Quick-fire positions: make the one move that gets you closest to finishing. Every position needs a certain number of moves to solve, and the best move brings that number down by one. Start with a practice round; the real rounds are timed.",
    dare:'Each extra disk makes the positions harder to read.',
@@ -2029,8 +2026,11 @@ const GUIDE=[
    text:'Every move turns a disk upside down, the colour rule still applies, and every disk has to finish the right way up. The hardest mode in Towers+.',
    dare:"Get to 8 if you dare: its creator hasn't solved it yet. 😈",
    more:"8 disks is still unsolved by its creator.",
-   full:'This is the last step. Everything you have seen, and more, is in the full game under All modes.',
-   rungs:[{id:'fc3',play:{kind:'variant',rule:'flipcolor',n:3,label:'3 disks, no clock',sub:'try it'}},...range(4,8).map(k=>vrItem('flipcolor',k,{id:'fc'+k}))]}
+   full:'Everything you have seen, and more, is in the full game under All modes.',
+   rungs:[{id:'fc3',play:{kind:'variant',rule:'flipcolor',n:3,label:'3 disks, no clock',sub:'try it'}},...range(4,8).map(k=>vrItem('flipcolor',k,{id:'fc'+k}))]},
+  {id:'daily',part:'adv',title:'Daily puzzle',goal:'daily',
+   text:"That's the guide done: you're off on your own now! For a fun quickie, try the daily puzzle: a new scrambled tower every day, the same for everyone, sometimes with a twist. Come back tomorrow for a new one.",
+   rungs:[{id:'daily',relaxed:{kind:'daily',mode:'moves',label:"today's puzzle",sub:'fewest moves'},race:{kind:'daily',mode:'speed',label:"today's puzzle",sub:'speedrun'}}]}
 ];
 const GI={};for(const st of GUIDE){for(const it of st.rungs){it.stop=st;GI[it.id]=it}for(const it of st.extra||[]){it.stop=st;it.extra=true;GI[it.id]=it}}
 const gSpec=it=>it.play||it[gStyle()];
@@ -2198,7 +2198,7 @@ function guideLaunch(id){
 // where "move on" from a stop goes: the next stop's card, the fork, or the end of the guide
 function gStopAfter(st){
   const i=GUIDE.indexOf(st),nx=GUIDE[i+1];
-  if(!nx)return {go:'end',text:'Back to the guide'};
+  if(!nx)return {go:'all',text:'On to the full game'};
   if(nx.part==='adv'&&gGet('adv')!=='on')return {go:'fork',text:"Move on: what's next?"};
   return {go:'stop:'+(!gGet('style')&&nx.id==='classic'?'style':nx.id),text:'Move on: '+nx.title.replace(/^The summit: /,'')};
 }
@@ -2220,7 +2220,7 @@ function showWin(){
         main={go:nr.id,text:s.kind==='bmprac'?'Start the real round':(ns.kind==='run'||ns.kind==='vrun'?'Add a disk: speedrun 3 → '+ns.n:`Add a disk: ${ns.n} disks`)};
         alt=after;
         note=s.kind==='bmprac'?'The real round is 10 positions against the clock, with 5 seconds added for each wrong move.':(st.more?st.more+' ':'')+"Add a disk when you're ready, or move on: there's lots more to show you.";
-      }else{main=after;if(st.id!=='daily')note="You've reached the top of this step. There are even bigger towers in the full game: open All modes from the guide any time."}
+      }else{main=after;if(st.id==='daily')note="That's the whole guide. Everything else is in the full game under All modes, and there's a new daily puzzle tomorrow.";else note="You've reached the top of this step. There are even bigger towers in the full game: open All modes from the guide any time."}
     }
     // relaxed play: a perfect game makes moving on the big button; anything less offers a retry first
     const relaxed=st.id==='learn'||(gGet('style')!=='race'&&!['run','vrun','daily','bmprac'].includes(s.kind));
@@ -2285,6 +2285,7 @@ function confetti(){
 }
 function guideGoTo(g){
   if(!g||g==='end')return showGuide();
+  if(g==='all'){fromGuide=false;guideCur=null;$('levelsBtn').textContent='Menu';return showStart()}
   if(g==='fork')return showGuide('fork');
   if(g.startsWith('stop:'))return showGuide(g.slice(5));
   if(GI[g])return guideLaunch(g);

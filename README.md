@@ -4,7 +4,7 @@
 
 ## Modes
 
-- **Guide:** a path for new players, shown on a first visit and at `#welcome`. A coached 3-disk lesson, then Classic, then (optionally) the advanced modes: Colour Clash, the Daily puzzle, Best move (with a no-clock practice round) and Clash × Flip. Players pick Relaxed (fewest moves) or Race (speedruns) once. The Guide button in the menu shows a dot while advanced stops are untried.
+- **Guide:** a path for new players, shown on a first visit and at `#welcome`. A coached 3-disk lesson, then Classic, then (optionally) the advanced modes: Colour Clash, Best move (with a no-clock practice round) and Clash × Flip. It ends with the Daily puzzle as a send-off. Players pick Relaxed (fewest moves) or Race (speedruns) once. The Guide button in the menu shows a dot while advanced stops are untried.
 
 - **Menu:** pick a game (Classic, Colour Clash, Flip, Clash × Flip, or More for Neighbours and One-way), then how to play it: Free play, Puzzles or Best move. The Speedrun switch is remembered. Choosing a game opens a short popup that can jump into that part of the guide; tick "Don't show this again" to hide it (Rules has a button to bring hidden popups back).
 - **Daily puzzle:** one scrambled position per calendar day (250–500 moves, sometimes with a variant rule, including Clash × Flip), played for fewest moves or as a speedrun. Links like `#daily-speed` open the player's own *today* puzzle in that mode. The date comes from the player's device, never the link, so links can't unlock future puzzles.
