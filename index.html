@@ -244,7 +244,7 @@ kbd{font:700 13px Nunito,sans-serif;border:1px solid var(--line);border-bottom-w
 /* modes */
 [hidden]{display:none!important}
 .modeRow{flex:none;display:flex;gap:8px;align-items:stretch;margin-top:clamp(8px,1.6vh,14px)}
-/* the game families: Classic, Colours, Colours × Flip, More; the rules picks of Puzzles and Best move follow them */
+/* the game families: Classic, Colour Clash, Flip, Clash × Flip, More; the rules picks of Puzzles and Best move follow them */
 .famRow{flex:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:clamp(8px,1.6vh,14px)}
 .fam{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:62px;padding:6px 4px;border-radius:14px;font-size:14px;font-weight:800;line-height:1.1;text-align:center}
 .fam svg{width:36px;height:22px;flex:none}
@@ -788,7 +788,7 @@ function whyNot(a,b){
   return '';
 }
 function canMove(a,b){return whyNot(a,b)===''}
-/* ---- secret tutor (Three colours, fewest moves): flags moves that leave the optimal path ---- */
+/* ---- secret tutor (Colour Clash, fewest moves): flags moves that leave the optimal path ---- */
 let tutorOn=false,tutorUsed=false;const tutorDist={};
 const tutorActive=()=>tutorOn&&vr&&vr.rule==='color'&&!run&&!pz&&!bm;
 function tutorTable(){const key='color'+n;return tutorDist[key]||(tutorDist[key]=revAll('color',n))}
@@ -1220,16 +1220,16 @@ $('shClose').onclick=()=>$('shareSheet').classList.remove('show');
 $('shareSheet').addEventListener('pointerdown',e=>{if(e.target===$('shareSheet'))$('shareSheet').classList.remove('show')});
 /* ---- variants ---- */
 const VMIN=3,VMAX=10;
-const vmax=r=>r==='flip'?8:r==='flipcolor'?9:VMAX;   // 6 states per disk: Flip stops at 8; Colours × Flip has far fewer legal positions, so it can go to 9
+const vmax=r=>r==='flip'?8:r==='flipcolor'?9:VMAX;   // 6 states per disk: Flip stops at 8; Clash × Flip has far fewer legal positions, so it can go to 9
 const VR={
   adjacent:{name:'Neighbours only',card:'Only to the rod next door: 1 ↔ 2 ↔ 3. Never straight from 1 to 3.',rule:'Disks may only move to a neighbouring rod: 1 ↔ 2 and 2 ↔ 3. Never straight from 1 to 3.',ico:'<svg viewBox="0 0 56 40" class="ico"><path d="M6 20h44M14 12l-8 8 8 8M42 12l8 8-8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="28" cy="20" r="4" fill="currentColor"/></svg>'},
   oneway:{name:'One-way',card:'Disks only travel clockwise: 1 → 2 → 3 → 1.',rule:'Disks only travel clockwise: 1 → 2 → 3 → 1. Every rod sends to the next one.',ico:'<svg viewBox="0 0 56 40" class="ico"><path d="M12 30A16 13 0 1 1 44 30" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M38 24l6 6 6-6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>'},
   flip:{name:'Flip',rule:'Every move turns the disk over. Finish with every disk the right way up.',ico:'<svg viewBox="0 0 56 40" class="ico"><rect x="6" y="24" width="44" height="11" rx="5.5" fill="currentColor"/><path d="M13 18C17 5 39 5 43 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M36 15l7 3 2-7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>'},
-  flipcolor:{name:'Colours × Flip',card:'Flip and Three colours at once. Finish all the right way up.',rule:'Flip and Three colours together: every move turns the disk over, a disk may never land on its own colour, and every disk must finish the right way up.',ico:'<svg viewBox="0 0 56 40" class="ico"><rect x="4" y="30" width="48" height="8" rx="4" fill="#3a7bd5"/><rect x="10" y="20" width="36" height="8" rx="4" fill="#2f9e5b"/><path d="M15 15C19 3 37 3 41 15" fill="none" stroke="#e2462c" stroke-width="3" stroke-linecap="round"/><path d="M34 12l7 3 2-7" fill="none" stroke="#e2462c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>'},
-  color:{name:'Three colours',card:'Red, green, blue in turn. A disk may never land on its own colour.',rule:'Disks are red, green and blue in turn. As well as the size rule, a disk may never land on one of its own colour. Bites from 4 disks up.',ico:'<svg viewBox="0 0 56 40" class="ico"><rect x="4" y="27" width="48" height="9" rx="4.5" fill="#3a7bd5"/><rect x="10" y="16" width="36" height="9" rx="4.5" fill="#2f9e5b"/><rect x="16" y="5" width="24" height="9" rx="4.5" fill="#e2462c"/></svg>'}
+  flipcolor:{name:'Clash × Flip',card:'Flip and Colour Clash at once. Finish all the right way up.',rule:'Flip and Colour Clash together: every move turns the disk over, a disk may never land on its own colour, and every disk must finish the right way up.',ico:'<svg viewBox="0 0 56 40" class="ico"><rect x="4" y="30" width="48" height="8" rx="4" fill="#3a7bd5"/><rect x="10" y="20" width="36" height="8" rx="4" fill="#2f9e5b"/><path d="M15 15C19 3 37 3 41 15" fill="none" stroke="#e2462c" stroke-width="3" stroke-linecap="round"/><path d="M34 12l7 3 2-7" fill="none" stroke="#e2462c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>'},
+  color:{name:'Colour Clash',card:'Red, green, blue in turn. A disk may never land on its own colour.',rule:'Disks are red, green and blue in turn. As well as the size rule, a disk may never land on one of its own colour. Bites from 4 disks up.',ico:'<svg viewBox="0 0 56 40" class="ico"><rect x="4" y="27" width="48" height="9" rx="4.5" fill="#3a7bd5"/><rect x="10" y="16" width="36" height="9" rx="4.5" fill="#2f9e5b"/><rect x="16" y="5" width="24" height="9" rx="4.5" fill="#e2462c"/></svg>'}
 };
 const VR_SHORT={adjacent:'Neighbouring rods only.',oneway:'Clockwise only: 1 → 2 → 3 → 1.',color:'Never on a disk of its own colour.',flip:'Every move flips the disk over. Finish with all of them the right way up (upside-down disks are striped ▼).',flipcolor:'Every move flips the disk, and never on its own colour. Finish all the right way up (upside-down disks are striped ▼).'};
-for(const k of ['flip','flipcolor']){const v=VR[k];delete VR[k];VR[k]=v}   // list them after Three colours
+for(const k of ['flip','flipcolor']){const v=VR[k];delete VR[k];VR[k]=v}   // list them after Colour Clash
 const vrKey=(rule,k)=>`hanoi-vr-${rule}-${k}`;
 function vrBest(rule,k){try{return JSON.parse(localStorage.getItem(vrKey(rule,k)))}catch(e){return null}}
 const vrStars=(par,b)=>!b?0:b.moves<=par?3:b.moves<=Math.ceil(par*1.5)?2:1;
@@ -1374,7 +1374,7 @@ $('dailySheet').addEventListener('pointerdown',e=>{if(e.target===$('dailySheet')
 // Older links that still contain a date are accepted, but the date in them is ignored.
 /* ---- links: every game has a #name, e.g. #level-7, #puzzle-5-3, #colours-5-speed ---- */
 const RULE_SLUG={adjacent:'neighbours',oneway:'oneway',color:'colours',flip:'flip',flipcolor:'flipcolours'};
-const SLUG_RULE={neighbours:'adjacent',neighbors:'adjacent',adjacent:'adjacent',oneway:'oneway',colours:'color',colors:'color',color:'color',flip:'flip',flipcolours:'flipcolor',flipcolors:'flipcolor'};
+const SLUG_RULE={neighbours:'adjacent',neighbors:'adjacent',adjacent:'adjacent',oneway:'oneway',colours:'color',colors:'color',color:'color',flip:'flip',flipcolours:'flipcolor',flipcolors:'flipcolor',clash:'color',colourclash:'color',clashflip:'flipcolor'};
 const slugPart=rule=>rule&&rule!=='classic'?RULE_SLUG[rule]+'-':'';
 function currentHash(){
   if(lesson)return n===4?'#learn-4':'#learn';
@@ -1437,7 +1437,7 @@ function rng(seed){return()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>
 // fewest moves from any legal position to all disks on rod 3
 function parOf(pos,k){let total=0,target=2;for(let d=k;d>=1;d--){if(pos[d]!==target){total+=2**(d-1);target=3-pos[d]-target}}return total}
 // which rules the Puzzles tab offers, and the disk counts for each
-const PZ_RULES=['classic','adjacent','oneway','color'],PZ_CHIP={classic:'Classic',adjacent:'Neighbours',oneway:'One-way',color:'Colours',flip:'Flip',flipcolor:'Colours × Flip'};
+const PZ_RULES=['classic','adjacent','oneway','color'],PZ_CHIP={classic:'Classic',adjacent:'Neighbours',oneway:'One-way',color:'Colour Clash',flip:'Flip',flipcolor:'Clash × Flip'};
 const PZ_RULES_P=[...PZ_RULES,'flip','flipcolor'];   // puzzles and Best move cover every rule
 // variant puzzles stay at or under PZ_PAR_MAX moves, so each rule stops at the largest size that still allows that
 const PZ_PAR_MAX=500,PZ_VMAX={adjacent:6,oneway:7,color:9,flip:8,flipcolor:8};
@@ -1491,7 +1491,7 @@ function flipPuzzlesFor(k,rule='flip'){
   out.sort((a,b)=>a.par-b.par);
   return pzCache[key]=out;
 }
-// Colours × Flip reaches far fewer positions, so pick from every reachable one rather than sampling at random
+// Clash × Flip reaches far fewer positions, so pick from every reachable one rather than sampling at random
 function flipColorPuzzlesFor(rule,k){
   const key=rule+k;if(pzCache[key])return pzCache[key];
   const dist=flipDist(rule,k);let mx=0;for(let c=0;c<dist.length;c++)if(dist[c]>mx)mx=dist[c];
@@ -1616,7 +1616,7 @@ function startPuzzle(k,i,rule='classic'){
   $('levelsBtn').textContent='Menu';
   startEl.classList.remove('show');
   n=k;newGame();
-  say(rule==='flip'?`Flip puzzle #${i+1}: every move flips the disk. Finish all the right way up. Par ${p.par.toLocaleString()}.`:rule==='flipcolor'?`Colours × Flip puzzle #${i+1}: every move flips the disk, never onto its own colour. Finish all the right way up. Par ${p.par.toLocaleString()}.`:`Puzzle #${i+1}: stack every disk on the Goal rod. Par ${p.par.toLocaleString()}.`+(rule==='classic'?'':' '+VR_SHORT[rule]));
+  say(rule==='flip'?`Flip puzzle #${i+1}: every move flips the disk. Finish all the right way up. Par ${p.par.toLocaleString()}.`:rule==='flipcolor'?`Clash × Flip puzzle #${i+1}: every move flips the disk, never onto its own colour. Finish all the right way up. Par ${p.par.toLocaleString()}.`:`Puzzle #${i+1}: stack every disk on the Goal rod. Par ${p.par.toLocaleString()}.`+(rule==='classic'?'':' '+VR_SHORT[rule]));
   boardEl.focus({preventScroll:true});
 }
 $('pzSizes').addEventListener('click',e=>{const b=e.target.closest('.lvl');if(b)showPzList(+b.dataset.n)});
@@ -1646,7 +1646,7 @@ function bmOptions(rule,k,code){
 // positions that are reachable, not nearly solved, not the plain starting stack, and have at least one wrong move
 function bmRound(rule,k,count=BM_COUNT){
   const tb=bmTable(rule,k),{rv,f}=tb,minLeft=Math.max(3,k),picked=new Set();let guard=0;
-  // flip boards: draw from the reachable positions (Colours × Flip reaches only a small share of them)
+  // flip boards: draw from the reachable positions (Clash × Flip reaches only a small share of them)
   if(tb.six&&!tb.cand){tb.cand=[];for(let c=0;c<rv.length;c++)if(rv[c]>=minLeft)tb.cand.push(c)}
   while(picked.size<count&&guard++<100000){
     const c=tb.six?tb.cand[Math.floor(Math.random()*tb.cand.length)]:Math.floor(Math.random()*P3[k]);
@@ -1768,13 +1768,13 @@ function renderTargets(){
   }
   targetsEl.innerHTML=html.join('');
 }
-// the menu: pick a game (Classic, Colours, Colours × Flip, or one of the other variants), then how to play it
+// the menu: pick a game (Classic, Colour Clash, Flip, Clash × Flip, or one of the other variants), then how to play it
 const MORE_RULES=['adjacent','oneway'];
 let moreRule='adjacent';try{const s=localStorage.getItem('hanoi-moreRule');if(MORE_RULES.includes(s))moreRule=s}catch(e){}
 const famOf=r=>r==='classic'||r==='color'||r==='flip'||r==='flipcolor'?r:'more';
 const curRule=()=>mode==='levels'?'classic':mode==='variant'?(vrView||'color'):mode==='puzzle'?pzRule:bmRule;
 const curPlay=()=>mode==='puzzle'?'puzzle':mode==='best'?'best':'free';
-const FAM_NAME={classic:'Classic',color:'Colours',flip:'Flip',flipcolor:'Colours × Flip',more:'More'};
+const FAM_NAME={classic:'Classic',color:'Colour Clash',flip:'Flip',flipcolor:'Clash × Flip',more:'More'};
 const FAM_ICO={classic:'<svg viewBox="0 0 36 22" aria-hidden="true"><rect x="1" y="19" width="34" height="2.5" rx="1.2" fill="currentColor" opacity=".45"/><rect x="5" y="13" width="26" height="5" rx="2.5" fill="#7b5ad6"/><rect x="9" y="7.5" width="18" height="5" rx="2.5" fill="#2a9d8f"/><rect x="13" y="2" width="10" height="5" rx="2.5" fill="#f3c623"/></svg>',
   more:'<svg viewBox="0 0 36 22" aria-hidden="true"><circle cx="9" cy="11" r="3" fill="currentColor"/><circle cx="18" cy="11" r="3" fill="currentColor"/><circle cx="27" cy="11" r="3" fill="currentColor"/></svg>'};
 const famIco=f=>FAM_ICO[f]||VR[f].ico.replace(/class="ico"\s*/,'');
@@ -2010,7 +2010,7 @@ const GUIDE=[
    more:'Every extra disk doubles the moves.',
    full:'You can leave the guide any time: every level, up to 16 disks, is in the full game under All modes.',
    rungs:range(5,10).map(k=>lvItem(k,{id:'cl'+k}))},
-  {id:'colours',part:'adv',title:'Three colours',goal:'co5',
+  {id:'colours',part:'adv',title:'Colour Clash',goal:'co5',
    text:'Disks are red, green and blue in turn, and a disk may never land on one of its own colour. The pattern you just learned stops working.',
    dare:"Think you've got Hanoi figured out? Start at 4 and climb as high as you dare. At 6 disks it gets seriously hard, and 8 is even harder! 😈",
    more:'From 6 disks it gets seriously hard, and 8 is even harder.',
@@ -2023,9 +2023,9 @@ const GUIDE=[
    text:"Quick-fire positions: make the one move that gets you closest to finishing. Every position needs a certain number of moves to solve, and the best move brings that number down by one. Start with a practice round; the real rounds are timed.",
    dare:'Each extra disk makes the positions harder to read.',
    more:'Bigger towers make the positions harder to read.',
-   full:'Best move works with every game, Colours × Flip included: find it in the full game under All modes.',
+   full:'Best move works with every game, Clash × Flip included: find it in the full game under All modes.',
    rungs:[{id:'bmp',play:{kind:'bmprac',label:'Practice round',chip:'Try',sub:'no clock'}},...range(4,8).map(k=>({id:'bm'+k,play:{kind:'bm',n:k,label:`${k} disks, 10 positions`,sub:'timed'}}))]},
-  {id:'summit',part:'adv',title:'The summit: Colours × Flip',goal:'fc4',
+  {id:'summit',part:'adv',title:'The summit: Clash × Flip',goal:'fc4',
    text:'Every move turns a disk upside down, the colour rule still applies, and every disk has to finish the right way up. The hardest mode in Towers+.',
    dare:"Get to 8 if you dare: its creator hasn't solved it yet. 😈",
    more:"8 disks is still unsolved by its creator.",
@@ -2222,6 +2222,19 @@ function showWin(){
         note=s.kind==='bmprac'?'The real round is 10 positions against the clock, with 5 seconds added for each wrong move.':(st.more?st.more+' ':'')+"Add a disk when you're ready, or move on: there's lots more to show you.";
       }else{main=after;if(st.id!=='daily')note="You've reached the top of this step. There are even bigger towers in the full game: open All modes from the guide any time."}
     }
+    // relaxed play: a perfect game makes moving on the big button; anything less offers a retry first
+    const relaxed=st.id==='learn'||(gGet('style')!=='race'&&!['run','vrun','daily','bmprac'].includes(s.kind));
+    if(relaxed){
+      const perfect=/^(Perfect|Flawless)/.test($('winTitle').textContent);
+      $('again').style.display='none';
+      if(perfect){
+        if(s.kind==='learn'&&alt){[main,alt]=[alt,main]}
+        note="Perfect, so there's no need to do it again. "+(alt&&/^Add a disk/.test(main.text)?"Add a disk when you're ready, or move on.":note||'On to the next one!');
+      }else{
+        alt=main;main={go:cur.id,text:'Try again for a perfect score'};
+        note='You could get a better score. Want another go, or move on?';
+      }
+    }
     guideNext=main.go;$('harder').style.display='';$('harder').textContent=main.text;
     if(alt){guideMoveOn=alt.go;$('moveOn').hidden=false;$('moveOn').textContent=alt.text}
     if(note){$('gWinNote').hidden=false;$('gWinNote').textContent=note}
@@ -2238,7 +2251,7 @@ function celebrate(on){
   const t=$('winTitle'),em=$('winEmoji');
   const ph=$('winPhrase');
   t.classList.toggle('party',on);em.hidden=!on;ph.hidden=!on;
-  if(!on)return;
+  if(!on){t.removeAttribute('aria-label');return}
   const txt=t.textContent;t.setAttribute('aria-label',txt);
   t.innerHTML=[...txt].map((ch,i)=>`<span aria-hidden="true" style="--i:${i}">${ch===' '?'&nbsp;':ch}</span>`).join('');
   // a different emoji each time, never the same twice in a row
@@ -2361,17 +2374,17 @@ function lessonDone(){
 /* ---- mode popups: shown the first time you open a mode; tick the box to see one every time ---- */
 const FAM_TIPS={
   classic:['Classic','<p>The original Tower of Hanoi: move the whole tower to the Goal rod, one disk at a time, and never put a bigger disk on a smaller one.</p><p>New to it? The guide teaches it with hints, one disk at a time. Or skip it: the rules are always under Rules.</p>'],
-  color:['Colours','<p>Disks are red, green and blue in turn, and a disk may never land on one of its own colour. The pattern you know from Classic stops working.</p><p>The guide eases you in from 4 disks. Or skip it: the rules are always under Rules.</p>'],
+  color:['Colour Clash','<p>Disks are red, green and blue in turn, and a disk may never land on one of its own colour. The pattern you know from Classic stops working.</p><p>The guide eases you in from 4 disks. Or skip it: the rules are always under Rules.</p>'],
   flip:['Flip','<p>Every move turns the disk upside down, and every disk has to finish the right way up. Upside-down disks are striped and marked ▼.</p><p>It feels easy at first; the puzzles are where it bites. The rules are always under Rules.</p>'],
-  flipcolor:['Colours × Flip','<p>The crossover: every move turns the disk upside down, the colour rule still applies, and every disk has to finish the right way up. The hardest game in Towers+. 😈</p><p>The guide starts you on 3 disks. Or skip it: the rules are always under Rules.</p>'],
+  flipcolor:['Clash × Flip','<p>The crossover: every move turns the disk upside down, the colour rule still applies, and every disk has to finish the right way up. The hardest game in Towers+. 😈</p><p>The guide starts you on 3 disks. Or skip it: the rules are always under Rules.</p>'],
   more:['More variants','<p>Two more rules to try: <strong>Neighbours</strong> (move only between rods next to each other) and <strong>One-way</strong> (clockwise only).</p><p>Pick one with the buttons below the games. The rules are always under Rules.</p>']
 };
 const FAM_GUIDE={classic:()=>gDone(GI.learn4)?'classic':'learn',color:()=>'colours',flipcolor:()=>'summit'};
 const TIPS={
   levels:['Classic','<p>The original Tower of Hanoi. Move the whole tower to the Goal rod, one disk at a time, and never put a bigger disk on a smaller one.</p><p>Start with 3 disks and add one at a time. Each extra disk doubles the work. ★★★ means you used the fewest moves possible.</p>'],
   speed:['Speedrun','<p>Race the clock instead of counting moves. A run plays every level from 3 disks up to the one you pick, back to back, after a 3, 2, 1 countdown.</p><p>Lowest total time wins, with split times for each level. The switch works in Classic, Puzzles and Variants.</p>'],
-  puzzle:['Puzzles','<p>Each puzzle starts from a scrambled position instead of a neat tower. Get every disk onto the Goal rod in as few moves as you can. Par is the fewest possible.</p><p>The game you pick at the top (Classic, Colours, Colours × Flip or More) sets the rules.</p>'],
-  variant:['Variants','<p>The same tower with one extra rule that changes how you have to think. Each variant has its own levels with a par to aim for.</p><p>Three colours and Colours × Flip are the trickiest.</p>'],
+  puzzle:['Puzzles','<p>Each puzzle starts from a scrambled position instead of a neat tower. Get every disk onto the Goal rod in as few moves as you can. Par is the fewest possible.</p><p>The game you pick at the top (Classic, Colour Clash, Flip, Clash × Flip or More) sets the rules.</p>'],
+  variant:['Variants','<p>The same tower with one extra rule that changes how you have to think. Each variant has its own levels with a par to aim for.</p><p>Colour Clash and Clash × Flip are the trickiest.</p>'],
   best:['Best move','<p>Quick-fire: you\'re shown 10 positions in a row. In each one, make the single move that gets you closest to finishing.</p><p>Every position needs a certain number of moves to solve; the best move brings that number down by one. Your score is your time plus 5 seconds for each wrong move.</p><p>New to it? Try <strong>Practice</strong> at the bottom: 3 positions, no clock, with the number shown.</p>']
 };
 const RULE_TIP_EXTRA={color:' It starts to bite at 4 disks and gets genuinely hard from 6.',flip:' Upside-down disks are striped and marked ▼.',flipcolor:' Upside-down disks are striped and marked ▼. This is the hardest mode in Towers+.'};
