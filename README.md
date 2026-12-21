@@ -31,7 +31,7 @@ Every game has its own link, so you can send someone straight to it (add `-speed
 | `#neighbours-6`, `#oneway-6`, `#colours-6`, `#flip-6`, `#flipcolours-6` (+ `-speed`) | that variant at 6 disks / speedrun from 3 to 6 disks |
 | `#daily-moves` / `#daily-speed` | today's daily puzzle |
 | `#welcome` | the guide for new players |
-| `#learn` / `#best-practice` | the coached first game / a Best move practice round |
+| `#learn` / `#learn-4` / `#best-practice` | the coached first game (3 or 4 disks) / a Best move practice round |
 
 ## Keyboard
 
