@@ -321,6 +321,45 @@ body.vr .controls button{flex:1 1 28%}
 .gPart{margin:6px 0 12px;font:800 13px/1 Nunito,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
 .gFoot{display:flex;justify-content:center;margin-top:4px}
 .gFoot button{min-height:46px}
+.guide.step{background:color-mix(in srgb,#0a0705 64%,transparent);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.guide.step .gIn>.gHead,.guide.step .gIn>.gTop,.guide.step #gScroll{display:none}
+.guide.list #gStepWrap{display:none}
+.gStepWrap{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;display:flex;padding:8px 0 calc(16px + env(safe-area-inset-bottom))}
+.gModal{margin:auto;width:min(460px,100%);background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:22px;padding:14px 18px 12px;box-shadow:0 24px 60px -20px #000c}
+.gModal.anim{animation:gIn .3s cubic-bezier(.2,.9,.3,1.15)}
+.gModal.back{animation-name:gInBack}
+@keyframes gIn{0%{opacity:0;transform:translateX(26px) scale(.98)}100%{opacity:1;transform:none}}
+@keyframes gInBack{0%{opacity:0;transform:translateX(-26px) scale(.98)}100%{opacity:1;transform:none}}
+.gsTop{display:flex;align-items:center;gap:8px;min-height:36px}
+.gsCount{font-size:13px;font-weight:800;color:var(--mute);white-space:nowrap}
+.gsDots{flex:1;display:flex;gap:5px;justify-content:center;flex-wrap:wrap}
+.gsDots button{width:11px;height:11px;min-height:0;padding:0;border-radius:50%;border:0;background:var(--line)}
+.gsDots button.done{background:var(--ok)}
+.gsDots button.on{background:var(--acc);transform:scale(1.25)}
+.gsX{min-height:36px;padding:0 10px;font-size:13px}
+.gsIco{display:flex;justify-content:center;margin:10px 0 4px;color:var(--ink)}
+.gsIco svg{width:76px;height:54px}
+.gsBadge{display:block;text-align:center;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--acc)}
+.gModal h2{margin:2px 0 6px;text-align:center;font:800 clamp(24px,6.5vw,30px)/1.1 "Baloo 2",sans-serif}
+.gModal>p{margin:0 0 14px;text-align:center;font-size:15px;line-height:1.5;color:var(--mute)}
+.gModal .gItems .gItem{min-height:56px}
+.gModal .gBtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.gModal .gBtns button{min-height:64px;font-size:16px;line-height:1.2;padding:6px 10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.gModal .gBtns small{font-size:12px;font-weight:600;opacity:.85}
+.gModal .gBtns button[aria-pressed=true]{border:2px solid var(--acc)}
+.gModal .gBtns.stack{grid-template-columns:1fr}
+.gModal .note{margin:10px 0 0;text-align:center;font-size:13px;color:var(--mute)}
+.gsStyle{margin:14px 0 0;text-align:center;font-size:13px;color:var(--mute)}
+.gsStyle button{min-height:0;padding:0;border:0;background:none;color:var(--ink);font-size:13px;text-decoration:underline;text-underline-offset:3px}
+.gsNav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}
+.gsNav button{min-height:40px;padding:0 12px;font-size:14px}
+.gsNav .link{background:none;border:0;color:var(--mute);text-decoration:underline;text-underline-offset:3px;font-size:13px}
+.gsNav button:disabled{visibility:hidden}
+.gListBack{min-height:34px;padding:0 10px;font-size:13px}
+@media (orientation:landscape) and (max-height:560px){
+  .gModal{width:min(640px,100%);padding:10px 16px}.gsIco{display:none}.gModal h2{font-size:22px;margin-bottom:4px}.gModal>p{font-size:13px;margin-bottom:8px}
+  .gModal .gItems .gItem{min-height:44px}.gModal .gBtns button{min-height:48px}.gsNav{margin-top:8px;padding-top:6px}.gsNav button{min-height:34px}
+}
 .guideBtn{position:relative;display:inline-flex;align-items:center;gap:6px}
 .guideBtn .dot{position:absolute;top:-4px;right:-4px;width:12px;height:12px;border-radius:50%;background:var(--acc);border:2px solid var(--bg)}
 @media (orientation:landscape) and (max-height:560px){
@@ -500,8 +539,9 @@ body.lesson .controls button{flex:1 1 40%}
       </div>
       <button id="gAll">All modes</button>
     </header>
-    <div class="gTop"><span id="gProg"></span><div class="seg" role="group" aria-label="Play style"><button id="gRelaxed" aria-pressed="true">Relaxed</button><button id="gRace" aria-pressed="false">Race</button></div></div>
-    <div class="gScroll" id="gScroll"></div>
+    <div class="gTop"><button class="gListBack" id="gListBack">‹ Step by step</button><span id="gProg"></span><div class="seg" role="group" aria-label="Play style"><button id="gRelaxed" aria-pressed="true">Relaxed</button><button id="gRace" aria-pressed="false">Race</button></div></div>
+    <div class="gScroll scrollable" id="gScroll"></div>
+    <div class="gStepWrap scrollable" id="gStepWrap"></div>
   </div>
 </section>
 
@@ -1771,7 +1811,7 @@ document.addEventListener('keydown',e=>{
   if($('dailySheet').classList.contains('show')){if(k==='Escape'){e.preventDefault();$('dailySheet').classList.remove('show')}return}
   if($('shareSheet').classList.contains('show')){if(k==='Escape'){e.preventDefault();$('shareSheet').classList.remove('show')}return}
   if(tipEl.classList.contains('show')){if(k==='Escape'||k==='Enter'){e.preventDefault();closeTip()}return}
-  if(guideEl.classList.contains('show'))return;
+  if(guideEl.classList.contains('show')){if(gView==='step'){if(k==='ArrowRight'){e.preventDefault();gMove(1)}else if(k==='ArrowLeft'){e.preventDefault();gMove(-1)}}if(k==='Escape'){e.preventDefault();gView==='list'?showGuide('step'):showStart()}return}
   if(startEl.classList.contains('show')&&!rulesEl.classList.contains('show')){
     if(k==='s'||k==='S'){e.preventDefault();setSpeed(!speedOn);return}
     if(k==='p'||k==='P'){e.preventDefault();setMode('puzzle');return}
@@ -1833,7 +1873,7 @@ syncTheme();
 $('rulesClose').onclick=()=>rulesEl.classList.remove('show');
 rulesEl.addEventListener('pointerdown',e=>{if(e.target===rulesEl)rulesEl.classList.remove('show')});
 const ro=new ResizeObserver(()=>render());ro.observe(pegsEl);
-document.addEventListener('touchmove',e=>{if(!e.target.closest('.gScroll'))e.preventDefault()},{passive:false});   // the guide's list is the one thing that scrolls
+document.addEventListener('touchmove',e=>{if(!e.target.closest('.scrollable'))e.preventDefault()},{passive:false});   // only the guide scrolls by touch
 const restart=()=>bm?startBest(bm.rule,bm.n,bm.practice):run?startRun(runSpec()):newGame();
 $('reset').onclick=restart;
 $('solve').onclick=startSolve;
@@ -1913,6 +1953,7 @@ function renderGuide(){
   const all=GUIDE.flatMap(st=>st.items),doneAll=all.filter(gDone).length;
   $('gProg').textContent=`${doneAll} of ${all.length} done`;
   $('gRelaxed').setAttribute('aria-pressed',gStyle()==='relaxed');$('gRace').setAttribute('aria-pressed',gStyle()==='race');
+  if(gView!=='list'){$('gScroll').innerHTML='';return}   // the list is only drawn when shown, so its buttons never double up with the step card's
   const stopHTML=(st,num)=>{
     const done=st.items.every(gDone),cur=nextIt&&nextIt.stop===st;
     return `<div class="gStop${done?' done':''}${cur?' cur':''}" id="g-${st.id}"><span class="gNum" aria-hidden="true">${done?'✓':num}</span><h3>${st.title}</h3><p>${gText(st)}</p><div class="gItems">${st.items.map(it=>{
@@ -1928,15 +1969,64 @@ function renderGuide(){
   h+=`<div class="gFoot"><button id="gAll2">See all modes ›</button></div>`;
   $('gScroll').innerHTML=h;
 }
-function showGuide(scrollTo){
+/* the guide is shown one step at a time, as a card over the menu; "See all steps" shows the whole path as a list */
+const G_ICO={
+  learn:'<svg viewBox="0 0 76 54"><rect x="4" y="48" width="68" height="5" rx="2.5" fill="currentColor" opacity=".35"/><rect x="36" y="6" width="4" height="42" rx="2" fill="currentColor" opacity=".35"/><rect x="14" y="38" width="48" height="9" rx="4.5" fill="#f3c623"/><rect x="20" y="28" width="36" height="9" rx="4.5" fill="#f08a24"/><rect x="26" y="18" width="24" height="9" rx="4.5" fill="#e2462c"/></svg>',
+  style:'<svg viewBox="0 0 76 54"><circle cx="24" cy="29" r="17" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M24 19v11l7 4" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><path d="M48 35l8-16 8 16zM50 42h12" fill="none" stroke="#e2462c" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/></svg>',
+  classic:'<svg viewBox="0 0 76 54"><rect x="2" y="48" width="72" height="5" rx="2.5" fill="currentColor" opacity=".35"/><rect x="8" y="41" width="60" height="6" rx="3" fill="#7b5ad6"/><rect x="12" y="34" width="52" height="6" rx="3" fill="#3a7bd5"/><rect x="16" y="27" width="44" height="6" rx="3" fill="#2a9d8f"/><rect x="20" y="20" width="36" height="6" rx="3" fill="#5cb85c"/><rect x="24" y="13" width="28" height="6" rx="3" fill="#f3c623"/><rect x="28" y="6" width="20" height="6" rx="3" fill="#e2462c"/></svg>',
+  fork:'<svg viewBox="0 0 76 54"><path d="M38 6l5 13 14 1-11 9 4 14-12-8-12 8 4-14-11-9 14-1z" fill="#f3c623"/><circle cx="12" cy="14" r="3" fill="#e2462c"/><circle cx="64" cy="40" r="3" fill="#3a7bd5"/><circle cx="66" cy="12" r="2.5" fill="#2f9e5b"/></svg>',
+  daily:'<svg viewBox="0 0 76 54"><rect x="18" y="8" width="40" height="40" rx="6" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M18 19h40M28 3v9M48 3v9" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><circle cx="38" cy="33" r="5" fill="#e2462c"/></svg>',
+  best:'<svg viewBox="0 0 76 54"><circle cx="38" cy="27" r="21" fill="none" stroke="currentColor" stroke-width="3.5"/><circle cx="38" cy="27" r="12" fill="none" stroke="currentColor" stroke-width="3.5"/><circle cx="38" cy="27" r="4.5" fill="#e2462c"/></svg>'
+};
+const gIcon=key=>key==='colours'?VR.color.ico.replace('class="ico"',''):key==='summit'?VR.flipcolor.ico.replace('class="ico"',''):G_ICO[key]||'';
+// the steps, in order: learn, style, classic, then the fork until the advanced modes are switched on
+function gSteps(){
+  const out=[{key:'learn',stop:GUIDE[0]},{key:'style'},{key:'classic',stop:GUIDE[1]}];
+  if(gGet('adv')!=='on')out.push({key:'fork'});
+  else GUIDE.filter(st=>st.part==='adv').forEach(st=>out.push({key:st.id,stop:st}));
+  return out;
+}
+const gStepDone=st=>st.stop?st.stop.items.every(gDone):st.key==='style'?!!gGet('style'):false;
+let gView='step',gStepKey=null,gLastIdx=0;
+function gCurStep(){const steps=gSteps(),c=steps.find(st=>!gStepDone(st));return (c||steps[steps.length-1]).key}
+function renderStep(){
+  const steps=gSteps();let i=steps.findIndex(st=>st.key===gStepKey);if(i<0){gStepKey=gCurStep();i=steps.findIndex(st=>st.key===gStepKey)}
+  const st=steps[i],dir=i<gLastIdx?' back':'';gLastIdx=i;
+  const order=gOrder(),nextIt=order.find(it=>!gDone(it));
+  let body='';
+  if(st.stop){
+    body=`<p>${gText(st.stop)}</p><div class="gItems">${st.stop.items.map(it=>{
+      const s=gSpec(it),d=gDone(it),tag=it.tag&&it.tag[gStyle()];
+      return `<button class="gItem${d?' done':''}${it===nextIt?' next':''}" data-id="${it.id}"><strong>${s.label}${tag?`<span class="gTag">${tag}</span>`:''}</strong><small>${gSub(it)}</small></button>`}).join('')}</div>`;
+    if(st.stop.items.some(it=>!it.play))body+=`<p class="gsStyle">Playing <strong>${gStyle()==='race'?'Race (speedruns)':'Relaxed (no clock)'}</strong> · <button data-style="${gStyle()==='race'?'relaxed':'race'}">switch to ${gStyle()==='race'?'Relaxed':'Race'}</button></p>`;
+  }else if(st.key==='style'){
+    const ch=gGet('style');
+    body=`<p>Pick one. It sets how every step after this plays, and you can switch any time.</p><div class="gBtns"><button data-style="relaxed" aria-pressed="${ch==='relaxed'}"><strong>Relaxed</strong><small>No clock. Fewest moves, earn stars.</small></button><button data-style="race" aria-pressed="${ch==='race'}"><strong>Race</strong><small>Speedruns against the clock.</small></button></div>`;
+  }else if(st.key==='fork'){
+    body=`<p>Towers+ adds new rules that turn a puzzle you can learn by heart into one you have to think through every time. If you like a challenge, this is where it gets really interesting.</p><div class="gBtns stack"><button class="pri" id="gAdvOn"><strong>Show me the advanced modes</strong></button><button id="gAdvLater"><strong>Maybe later</strong></button></div><p class="note">You can come back any time with the Guide button in the menu.</p>`;
+  }
+  const title={style:'How do you like to play?',fork:"That's the classic game. Now the good part."}[st.key]||st.stop.title;
+  const badge=st.stop&&st.stop.part==='adv'?'<span class="gsBadge">Advanced</span>':'';
+  const dots=steps.map((s2,j)=>`<button class="${j===i?'on':gStepDone(s2)?'done':''}" data-step="${s2.key}" aria-label="Step ${j+1}"></button>`).join('');
+  const nextOK=i<steps.length-1&&st.key!=='fork';
+  $('gStepWrap').innerHTML=`<div class="gModal anim${dir}" role="dialog" aria-modal="true" aria-labelledby="gsTitle"><div class="gsTop"><span class="gsCount">Step ${i+1} of ${steps.length}</span><span class="gsDots">${dots}</span><button class="gsX" id="gsClose" aria-label="Close the guide">All modes</button></div><div class="gsIco" aria-hidden="true">${gIcon(st.key)}</div>${badge}<h2 id="gsTitle">${title}</h2>${body}<div class="gsNav"><button id="gsPrev"${i?'':' disabled'}>‹ Back</button><button class="link" id="gsList">See all steps</button><button id="gsNext"${nextOK?'':' disabled'}>${st.stop&&!gStepDone(st)?'Skip':'Next'} ›</button></div></div>`;
+  $('gStepWrap').scrollTop=0;
+}
+function gGo(key){gStepKey=key;renderStep()}
+function gMove(d){const steps=gSteps(),i=steps.findIndex(st=>st.key===gStepKey),j=i+d;if(j<0||j>=steps.length||(d>0&&steps[i].key==='fork'))return;gGo(steps[j].key)}
+function showGuide(target){
   stopSolve();clearInterval(timer);sel=null;
   if(run||pz||vr||bm||lesson){clearModes();n=+nSel.value;newGame()}
-  rulesEl.classList.remove('show');$('win').classList.remove('show');startEl.classList.remove('show');
+  rulesEl.classList.remove('show');$('win').classList.remove('show');
   fromGuide=false;gSet('seen','1');
-  renderGuide();
+  if(target==='list')gView='list';else{gView='step';gStepKey=target&&target!=='step'?target:gCurStep()}
+  // the menu stays drawn underneath the step cards
+  renderLevels();renderTargets();renderDailyBar();setMode(mode);startEl.classList.add('show');
+  guideEl.classList.toggle('step',gView==='step');guideEl.classList.toggle('list',gView==='list');
+  renderGuide();if(gView==='step'){gLastIdx=gSteps().findIndex(st=>st.key===gStepKey);renderStep()}
   guideEl.classList.add('show');
-  const sc=$('gScroll'),target=scrollTo&&$(scrollTo)||sc.querySelector('.gItem.next');
-  sc.scrollTop=0;if(target&&target.offsetTop>sc.clientHeight*.6)sc.scrollTop=Math.max(0,target.offsetTop-sc.offsetTop-sc.clientHeight*.3);
+  if(gView==='list'){const sc=$('gScroll'),t=sc.querySelector('.gItem.next');sc.scrollTop=0;if(t&&t.offsetTop>sc.clientHeight*.6)sc.scrollTop=Math.max(0,t.offsetTop-sc.offsetTop-sc.clientHeight*.3)}
+  else{const b=$('gStepWrap').querySelector('.gItem.next,.gBtns button');if(b&&matchMedia('(hover:hover)').matches)b.focus({preventScroll:true})}
   syncHash();
 }
 function guideLaunch(id){
@@ -1968,18 +2058,27 @@ function showWin(){
   }
   $('win').classList.add('show');
 }
-function guideAdvance(){const g=guideNext;guideNext=null;if(g==='fork')return showGuide('gFork');if(g==='end'||!GI[g])return showGuide();guideLaunch(g)}
+function guideAdvance(){const g=guideNext,cur=GI[guideCur];guideNext=null;if(g==='fork')return showGuide('fork');if(g==='end'||!GI[g])return showGuide();
+  if(cur&&GI[g].stop!==cur.stop)return showGuide(!gGet('style')&&GI[g].stop.id==='classic'?'style':GI[g].stop.id);
+  guideLaunch(g)}
 function menuBack(){if(fromGuide)showGuide();else showStart()}
 function renderGuideDot(){
   const adv=GUIDE.filter(st=>st.part==='adv');
   $('guideDot').hidden=!adv.some(st=>!st.items.some(gDone));   // something in the advanced modes still untried
 }
-$('gScroll').addEventListener('click',e=>{
-  const it=e.target.closest('.gItem');if(it)return guideLaunch(it.dataset.id);
-  const st=e.target.closest('[data-style]');if(st){gSet('style',st.dataset.style);renderGuide();return}
-  if(e.target.closest('#gAdvOn')){gSet('adv','on');renderGuide();const a=$('g-colours');if(a)$('gScroll').scrollTop=a.offsetTop-$('gScroll').offsetTop-12;return}
-  if(e.target.closest('#gAdvLater')){gSet('adv','later');showStart();return}
-  if(e.target.closest('#gAll2'))return showStart();
+guideEl.addEventListener('click',e=>{
+  const t=e.target;
+  const it=t.closest('.gItem');if(it)return guideLaunch(it.dataset.id);
+  const st=t.closest('[data-style]');if(st){const first=!gGet('style');gSet('style',st.dataset.style);renderGuide();if(gView==='step'){if(first&&gStepKey==='style')gMove(1);else renderStep()}return}
+  if(t.closest('#gAdvOn')){gSet('adv','on');renderGuide();if(gView==='step')gGo('colours');else{const a=$('g-colours');if(a)$('gScroll').scrollTop=a.offsetTop-$('gScroll').offsetTop-12}return}
+  if(t.closest('#gAdvLater')){gSet('adv','later');showStart();return}
+  if(t.closest('#gAll2')||t.closest('#gsClose'))return showStart();
+  const d=t.closest('[data-step]');if(d)return gGo(d.dataset.step);
+  if(t.closest('#gsPrev'))return gMove(-1);
+  if(t.closest('#gsNext'))return gMove(1);
+  if(t.closest('#gsList'))return showGuide('list');
+  if(t.closest('#gListBack'))return showGuide('step');
+  if(gView==='step'&&!t.closest('.gModal'))return showStart();   // tap outside the card
 });
 $('gRelaxed').onclick=()=>{gSet('style','relaxed');renderGuide()};
 $('gRace').onclick=()=>{gSet('style','race');renderGuide()};
