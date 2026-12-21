@@ -2330,7 +2330,7 @@ function startLesson(k=3){
   n=k;newGame();
   boardEl.focus({preventScroll:true});
 }
-const lessonNext=()=>solveFrom()[0];
+const lessonNext=()=>pegs.reduce((t,p)=>t+p.length,0)===n?solveFrom()[0]:null;   // no hint while the board is being rebuilt
 function lessonHint(){
   for(const el of pegsEl.querySelectorAll('.peg.hint'))el.classList.remove('hint');
   const nx=lessonNext();if(!nx)return;
@@ -2338,7 +2338,7 @@ function lessonHint(){
   if(i!==null&&pegsEl.children[i])pegsEl.children[i].classList.add('hint');
 }
 function lessonTalk(ev){
-  const nx=lessonNext(),left=solveFrom().length;
+  const nx=lessonNext(),left=ev==='moved'?solveFrom().length:0;
   if(ev==='start')say(n===3?'Move the whole tower to the Goal rod. Tap the rod with the green outline to pick up its top disk.':'Same idea, one disk more. Follow the green outline, and watch the pattern repeat.');
   else if(ev==='picked')say(nx&&sel===nx[0]?'Now tap the green rod to drop it there.':'You can drop it on any rod where it fits. The green outline shows the quickest way.');
   else if(ev==='back')say('Put back. Tap the green rod to pick up its top disk.');
