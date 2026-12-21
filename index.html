@@ -317,6 +317,7 @@ body.vr .controls button{flex:1 1 28%}
 .gLadder .gItem.cur{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
 .gPlay{width:100%;flex:none}
 .gDare,.gModal .gDare{font-weight:800;color:var(--ink);margin:14px 0 0}
+.gFull,.gModal .gFull{font-size:13.5px;line-height:1.4;color:var(--mute);margin:12px 0 0}
 .gWinNote{font-weight:700;color:var(--ink);margin:0 0 4px}
 .gItem.next small{color:#fffd}.gItem.next.done strong::before{color:#fff}
 .gTag{display:inline-block;margin-left:6px;padding:0 7px;border-radius:99px;background:#f3c623;color:#2a1d14;font-size:11px;font-weight:800;vertical-align:1px}
@@ -1917,11 +1918,13 @@ const GUIDE=[
          race:'Speedruns: every level from 3 disks up, back to back, against the clock, after a 3, 2, 1 countdown. Each disk you add puts a bigger level on the end.'},
    dare:{relaxed:'Add a disk whenever you feel ready. Get to 10 if you dare!',race:"Get to 10 if you dare: it's the creator's favourite run."},
    more:'Every extra disk doubles the moves.',
+   full:'You can leave the guide any time: every level, up to 16 disks, is in the full game under All modes.',
    rungs:range(5,10).map(k=>lvItem(k,{id:'cl'+k}))},
   {id:'colours',part:'adv',title:'Three colours',goal:'co5',
    text:'Disks are red, green and blue in turn, and a disk may never land on one of its own colour. The pattern you just learned stops working.',
-   dare:"Think you've got Hanoi figured out? Start at 4 and climb as high as you dare. At 6 disks it gets seriously hard. 😈",
-   more:'From 6 disks it gets seriously hard.',
+   dare:"Think you've got Hanoi figured out? Start at 4 and climb as high as you dare. At 6 disks it gets seriously hard, and 8 is even harder! 😈",
+   more:'From 6 disks it gets seriously hard, and 8 is even harder.',
+   full:'Every variant, with more rules and bigger towers, is waiting in the full game. Tap All modes whenever you like.',
    rungs:[{id:'co4',play:{kind:'variant',rule:'color',n:4,label:'4 disks, no clock',sub:'try it'}},...range(5,8).map(k=>vrItem('color',k,{id:'co'+k}))]},
   {id:'daily',part:'adv',title:'Daily puzzle',goal:'daily',
    text:'A new scrambled puzzle every day, the same for everyone. Sometimes classic, sometimes with a twist. Come back tomorrow for a new one.',
@@ -1930,11 +1933,13 @@ const GUIDE=[
    text:"Quick-fire positions: make the one move that gets you closest to finishing. Every position needs a certain number of moves to solve, and the best move brings that number down by one. Start with a practice round; the real rounds are timed.",
    dare:'Each extra disk makes the positions harder to read.',
    more:'Bigger towers make the positions harder to read.',
+   full:'Best move also comes with the Three colours, Neighbours and One-way rules: find them in the full game under All modes.',
    rungs:[{id:'bmp',play:{kind:'bmprac',label:'Practice round',chip:'Try',sub:'no clock'}},...range(4,8).map(k=>({id:'bm'+k,play:{kind:'bm',n:k,label:`${k} disks, 10 positions`,sub:'timed'}}))]},
   {id:'summit',part:'adv',title:'The summit: Flip + colours',goal:'fc4',
    text:'Every move turns a disk upside down, the colour rule still applies, and every disk has to finish the right way up. The hardest mode in Towers+.',
    dare:"Get to 8 if you dare: its creator hasn't solved it yet. 😈",
    more:"8 disks is still unsolved by its creator.",
+   full:'This is the last step. Everything you have seen, and more, is in the full game under All modes.',
    rungs:[{id:'fc3',play:{kind:'variant',rule:'flipcolor',n:3,label:'3 disks, no clock',sub:'try it'}},...range(4,8).map(k=>vrItem('flipcolor',k,{id:'fc'+k}))]}
 ];
 const GI={};for(const st of GUIDE){for(const it of st.rungs){it.stop=st;GI[it.id]=it}for(const it of st.extra||[]){it.stop=st;it.extra=true;GI[it.id]=it}}
@@ -1978,6 +1983,7 @@ function gLadder(st){
   if(st.rungs.length>1)h+=`<div class="gLadder" role="group" aria-label="Disks">${st.rungs.map(it=>`<button class="gItem gRung${gDone(it)?' done':''}${it===nx?' cur':''}" data-id="${it.id}" aria-label="${gSpec(it).label}"><strong>${gChip(it)}</strong><small>${gChipSub(it)}</small></button>`).join('')}</div>`;
   h+=`<button class="gItem next gPlay" data-id="${nx.id}"><strong>${gDone(nx)?'Play again: ':'Play '}${s.label}</strong><small>${gSub(nx)}</small></button>`;
   const d=gDare(st);if(d)h+=`<p class="gDare">${d}</p>`;
+  if(st.full)h+=`<p class="gFull">${st.full}</p>`;
   return h;
 }
 // the small line under an item: its result if played, otherwise what it is
@@ -2117,7 +2123,7 @@ function showWin(){
         main={go:nr.id,text:s.kind==='bmprac'?'Start the real round':(ns.kind==='run'||ns.kind==='vrun'?'Add a disk: speedrun 3 → '+ns.n:`Add a disk: ${ns.n} disks`)};
         alt=after;
         note=s.kind==='bmprac'?'The real round is 10 positions against the clock, with 5 seconds added for each wrong move.':(st.more?st.more+' ':'')+"Add a disk when you're ready, or move on: there's lots more to show you.";
-      }else main=after;
+      }else{main=after;if(st.id!=='daily')note="You've reached the top of this step. There are even bigger towers in the full game: open All modes from the guide any time."}
     }
     guideNext=main.go;$('harder').style.display='';$('harder').textContent=main.text;
     if(alt){guideMoveOn=alt.go;$('moveOn').hidden=false;$('moveOn').textContent=alt.text}
