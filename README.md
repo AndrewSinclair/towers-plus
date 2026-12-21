@@ -6,15 +6,17 @@
 
 - **Guide:** a path for new players, shown on a first visit and at `#welcome`. A coached 3-disk lesson, then Classic, then (optionally) the advanced modes: Three colours, the Daily puzzle, Best move (with a no-clock practice round) and Flip + colours. Players pick Relaxed (fewest moves) or Race (speedruns) once. The Guide button in the menu shows a dot while advanced stops are untried.
 
+- **Menu:** pick a game (Classic, Colours, Colours + Flip, or More for Neighbours, One-way and Flip), then how to play it: Free play, Puzzles or Best move. The Speedrun switch is remembered. Choosing a game opens a short popup that can jump into that part of the guide; tick "Don't show this again" to hide it (Rules has a button to bring hidden popups back).
 - **Daily puzzle:** one scrambled position per calendar day (250–500 moves, sometimes with a variant rule, including Flip + colours), played for fewest moves or as a speedrun. Links like `#daily-speed` open the player's own *today* puzzle in that mode. The date comes from the player's device, never the link, so links can't unlock future puzzles.
 - **Levels:** 3 to 16 disks, with stars for solving in the fewest moves.
-- **Puzzles:** 9 scrambled starting positions per disk count, each with an exact par. Play them with the classic rules or with Neighbours, One-way, Colours or Flip (where some disks start upside down).
+- **Puzzles:** 9 scrambled starting positions per disk count, each with an exact par. Play them with any rules: Classic, Neighbours, One-way, Colours, Flip or Flip + colours (in the flip games some disks start upside down).
 - **Variants:** extra rules that make the classic game harder:
   - *Neighbours only:* disks move only between adjacent rods.
   - *One-way:* disks only travel clockwise.
   - *Three colours:* a disk may never land on one of its own colour.
   - *Flip:* every move turns the disk over, and every disk must finish the right way up.
   - *Flip + colours:* Flip and Three colours at once.
+- **Best move:** 10 positions; make the single best move in each. Works with every rule, the flip games included (up to 8 disks).
 - **Speedrun:** a switch that turns any of the above into a timed run, with records and split times.
 
 Also: an exact solver with a step-by-step solution player, shareable scores, and portrait and landscape layouts.
