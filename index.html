@@ -182,6 +182,9 @@ kbd{font:700 13px Nunito,sans-serif;border:1px solid var(--line);border-bottom-w
 #shFb{background:#1877f2;color:#fff;border-color:#1877f2}
 .shNote{font-size:13px;margin:10px 0 0}
 .shNote.ok{color:var(--ok);font-weight:700}
+#confirmSheet{z-index:8}#confirmSheet .card{max-width:380px;width:100%;text-align:center}
+#confirmSheet p{margin:0;color:var(--ink);font-size:16px;line-height:1.45}
+.cfBtns{display:flex;gap:10px}.cfBtns button{flex:1 1 0;min-height:46px;font-size:16px}
 @media (orientation:landscape) and (max-height:560px){
   .sheet{padding:10px}.sheet .card{max-width:640px;padding:12px 16px}
   .sheet h2{font-size:18px;margin-bottom:6px}
@@ -684,6 +687,12 @@ html.xmas h1::after{content:"🎄";content:"🎄"/"";margin-left:.2em;font-size:
   <button class="pri" id="shClose">Done</button>
 </div></section>
 
+<section class="rules sheet" id="confirmSheet" role="dialog" aria-modal="true" aria-labelledby="cfTitle"><div class="card">
+  <h2 id="cfTitle">Are you sure?</h2>
+  <p id="cfText"></p>
+  <div class="cfBtns"><button id="cfNo">Keep playing</button><button class="pri" id="cfYes">Restart</button></div>
+</div></section>
+
 <section class="rules scrollable" id="rules"><div class="card">
     <h2>Rules</h2>
     <ul>
@@ -696,7 +705,7 @@ html.xmas h1::after{content:"🎄";content:"🎄"/"";margin-left:.2em;font-size:
       <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> pick up or drop on a rod ·
       <kbd>←</kbd> <kbd>→</kbd> move cursor, <kbd>Space</kbd> pick up or drop ·
       <kbd>Esc</kbd> cancel · <kbd>U</kbd> or <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo ·
-      <kbd>R</kbd> restart · <kbd>+</kbd> <kbd>−</kbd> disks · <kbd>L</kbd> menu · <kbd>S</kbd> speedrun on/off (in the menu) · <kbd>D</kbd> daily puzzle · <kbd>B</kbd> best move (in the menu)</p>
+      <kbd>R</kbd> restart (press <kbd>R</kbd> again to confirm) · <kbd>+</kbd> <kbd>−</kbd> disks · <kbd>L</kbd> menu · <kbd>S</kbd> speedrun on/off (in the menu) · <kbd>D</kbd> daily puzzle · <kbd>B</kbd> best move (in the menu)</p>
     <p class="keys"><strong style="color:var(--ink)">Watching a solution:</strong> <kbd>Space</kbd> play or pause · <kbd>←</kbd> <kbd>→</kbd> step · <kbd>Home</kbd> <kbd>End</kbd> jump · <kbd>+</kbd> <kbd>−</kbd> speed · <kbd>Esc</kbd> done</p>
     <div class="themeRow"><span>New to Towers+?</span><button id="rulesGuide">Open the guide</button></div>
     <div class="themeRow"><span>Mode tips</span><button id="tipReset"></button></div>
@@ -1972,6 +1981,7 @@ document.addEventListener('keydown',e=>{
   const k=e.key;
   if($('dailySheet').classList.contains('show')){if(k==='Escape'){e.preventDefault();$('dailySheet').classList.remove('show')}return}
   if($('shareSheet').classList.contains('show')){if(k==='Escape'){e.preventDefault();$('shareSheet').classList.remove('show')}return}
+  if(cfEl.classList.contains('show')){if(k==='Escape'){e.preventDefault();closeConfirm()}else if(k==='r'||k==='R'){e.preventDefault();confirmRestart()}return}
   if(tipEl.classList.contains('show')){if(k==='Escape'||k==='Enter'){e.preventDefault();closeTip()}return}
   if(guideEl.classList.contains('show')){if(gView==='step'){if(k==='ArrowRight'){e.preventDefault();gMove(1)}else if(k==='ArrowLeft'){e.preventDefault();gMove(-1)}}if(k==='Escape'){e.preventDefault();gView==='list'?showGuide('step'):showStart()}return}
   if(startEl.classList.contains('show')&&!rulesEl.classList.contains('show')){
@@ -2017,7 +2027,7 @@ document.addEventListener('keydown',e=>{
   if(k==='Escape')return act(()=>{if(rulesEl.classList.contains('show')){rulesEl.classList.remove('show');return}sel=null;say('Cancelled.');render()});
   if(k==='u'||k==='U'||((e.ctrlKey||e.metaKey)&&(k==='z'||k==='Z')))return act(undo);
   if((k==='t'||k==='T')&&vr&&vr.rule==='color'&&!run&&!pz&&!bm)return act(toggleTutor);
-  if(k==='r'||k==='R')return act(restart);
+  if(k==='r'||k==='R')return act(askRestart);
   if(run||pz||vr||lesson)return;
   if(k==='+'||k==='=')return act(()=>setN(n+1));
   if(k==='-'||k==='_')return act(()=>setN(n-1));
@@ -2044,7 +2054,22 @@ rulesEl.addEventListener('pointerdown',e=>{if(e.target===rulesEl)rulesEl.classLi
 const ro=new ResizeObserver(()=>render());ro.observe(pegsEl);
 document.addEventListener('touchmove',e=>{if(!e.target.closest('.scrollable'))e.preventDefault()},{passive:false});   // only the guide scrolls by touch
 const restart=()=>bm?startBest(bm.rule,bm.n,bm.practice):run?startRun(runSpec()):newGame();
-$('reset').onclick=restart;
+// ask "Are you sure?" before Restart throws away a game in progress; with nothing to lose it restarts straight away
+const cfEl=$('confirmSheet');
+function progressMade(){if(won||solving)return false;if(bm)return bm.idx>0||bm.mistakes>0;if(run)return run.k>0||moves>0;return moves>0}
+function askRestart(){
+  if(!progressMade())return restart();
+  $('cfText').textContent=bm?'Restarting starts this round over from the first position.'
+    :run?'Restarting starts the whole speedrun over, from the countdown.'
+    :`Restarting clears your ${moves.toLocaleString()} move${moves===1?'':'s'} so far.`;
+  cfEl.classList.add('show');$('cfNo').focus({preventScroll:true});
+}
+function closeConfirm(){cfEl.classList.remove('show');boardEl.focus({preventScroll:true})}
+function confirmRestart(){cfEl.classList.remove('show');restart();boardEl.focus({preventScroll:true})}
+$('cfNo').onclick=closeConfirm;
+$('cfYes').onclick=confirmRestart;
+cfEl.addEventListener('pointerdown',e=>{if(e.target===cfEl)closeConfirm()});
+$('reset').onclick=askRestart;
 $('solve').onclick=startSolve;
 $('again').onclick=()=>bm?startBest(bm.rule,bm.n,bm.practice):run?startRun(runSpec()):newGame();
 $('harder').onclick=()=>{if(guideNext)return guideAdvance();if(bm&&bm.practice)return startBest(bm.rule,4);if(bm)return startBest(bm.rule,bm.n<bmMaxN(bm.rule)?bm.n+1:bm.n);if(run){const nx=runNextPuzzle();return nx?startNextPuzzleRun(nx):startRun(runSpec())}if(pz&&pz.daily)return startDaily(pz.daily.date,pz.daily.mode==='speed'?'moves':'speed');if(vr&&!pz)return startVariant(vr.rule,n+1);if(pz){const nx=nextPuzzle(pz.n,pz.i,pz.rule);return nx&&startPuzzle(nx.n,nx.i,pz.rule)}setN(n+1)};
