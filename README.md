@@ -18,6 +18,7 @@
   - *Clash × Flip:* Flip and Colour Clash at once.
 - **Best move:** 10 positions; make the single best move in each. Works with every rule, the flip games included (up to 8 disks).
 - **Speedrun:** a switch that turns any of the above into a timed run, with records and split times.
+- **Christmas trees (temporary):** a festive look you switch on in Rules. Each tower becomes a Christmas tree: green tiers with baubles, a gold star on the smallest disk, candy-cane rods, a snowdrift base and falling snow. Colour Clash games keep their red, green and blue disks so the rule still reads. Everything for it is marked `XMAS` in `index.html`, so it can be taken out in one go.
 
 Also: an exact solver with a step-by-step solution player, shareable scores, and portrait and landscape layouts.
 
@@ -33,6 +34,7 @@ Every game has its own link, so you can send someone straight to it (add `-speed
 | `#neighbours-6`, `#oneway-6`, `#colours-6`, `#flip-6`, `#flipcolours-6` (+ `-speed`) | that variant at 6 disks / speedrun from 3 to 6 disks |
 | `#daily-moves` / `#daily-speed` | today's daily puzzle |
 | `#welcome` | the guide for new players |
+| `#christmas` | switches the Christmas tree look on (temporary) |
 | `#learn` / `#learn-4` / `#best-practice` | the coached first game (3 or 4 disks) / a Best move practice round |
 
 ## Keyboard

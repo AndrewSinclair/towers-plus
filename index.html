@@ -12,6 +12,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Towers+">
 <script>try{if(localStorage.getItem('hanoi-theme')==='light')document.documentElement.classList.add('ui-light')}catch(e){}</script>
+<!-- XMAS (temporary Christmas tree mode): on from Rules > Christmas trees or a #christmas link -->
+<script>try{var xm=location.hash==='#christmas';try{if(xm)localStorage.setItem('hanoi-xmas','on');else xm=localStorage.getItem('hanoi-xmas')==='on'}catch(e){}if(xm)document.documentElement.classList.add('xmas')}catch(e){}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Towers+ · Tower of Hanoi</title>
 <meta name="description" content="Towers+: the Tower of Hanoi, plus puzzles, rule variants and speedruns. Free, in your browser, on phone or desktop.">
@@ -432,6 +434,48 @@ body.lesson .controls button{flex:1 1 40%}
 @keyframes phraseIn{0%{opacity:0;transform:translateY(8px)}100%{opacity:1;transform:none}}
 .confetti{position:fixed;inset:0;width:100%;height:100%;z-index:9;pointer-events:none}
 @media(prefers-reduced-motion:reduce){#winTitle.party span,.winEmoji,.win p.winPhrase{animation:none}}
+/* ===== XMAS: temporary Christmas tree mode =====
+   Everything is scoped to html.xmas, so the normal look is untouched when it's off.
+   To remove the mode: delete this block, the two XMAS lines in <head>, the Christmas trees row in Rules,
+   the XMAS line in diskColor() and the XMAS block next to the theme button script. */
+html.xmas{--xsky:light-dark(#d6e5f3,#0e1b31);--xsky2:light-dark(#f1f7fc,#1d3557);--xsnow:light-dark(#ffffff,#f2f7ff)}
+html.xmas .board{background:linear-gradient(180deg,var(--xsky),var(--xsky2));border-color:color-mix(in srgb,var(--xsky) 55%,var(--line))}
+/* falling snow behind the trees */
+html.xmas .board::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;opacity:.9;
+background-image:
+radial-gradient(circle at 14px 22px,var(--xsnow) 0 1.3px,#0000 1.8px),radial-gradient(circle at 74px 64px,var(--xsnow) 0 1.3px,#0000 1.8px),radial-gradient(circle at 44px 104px,var(--xsnow) 0 1.3px,#0000 1.8px),radial-gradient(circle at 104px 12px,var(--xsnow) 0 1.3px,#0000 1.8px),
+radial-gradient(circle at 30px 40px,var(--xsnow) 0 2px,#0000 2.6px),radial-gradient(circle at 118px 112px,var(--xsnow) 0 2px,#0000 2.6px),radial-gradient(circle at 88px 150px,var(--xsnow) 0 2px,#0000 2.6px),
+radial-gradient(circle at 60px 70px,var(--xsnow) 0 2.8px,#0000 3.5px),radial-gradient(circle at 190px 200px,var(--xsnow) 0 2.8px,#0000 3.5px);
+background-size:120px 120px,120px 120px,120px 120px,120px 120px,160px 160px,160px 160px,160px 160px,240px 240px,240px 240px;
+animation:xsnow 24s linear infinite}
+@keyframes xsnow{to{background-position:120px 240px,120px 240px,120px 240px,120px 240px,-160px 480px,-160px 480px,-160px 480px,240px 480px,240px 480px}}
+html.xmas .base{position:relative;z-index:1}
+html.xmas .countdown{z-index:3}
+/* candy-cane rods */
+html.xmas .peg::before{background:repeating-linear-gradient(-45deg,#e0303a 0 5px,#fff 5px 10px);box-shadow:inset -2px 0 0 #0003}
+/* each disk is a tier of the tree: a rounded top, a wider flat bottom and a few baubles */
+html.xmas .disk{--o:clamp(1.6px,calc(var(--h) * .15),3.6px);border-radius:42% 42% 10px 10px / 100% 100% 35% 35%;color:#fff;text-shadow:0 1px 1px #0006}
+html.xmas .disk:not(.down){background:
+radial-gradient(circle at 14% 66%,#ff4b4b 0 var(--o),#0000 calc(var(--o) + .7px)),
+radial-gradient(circle at 35% 36%,#ffd54a 0 var(--o),#0000 calc(var(--o) + .7px)),
+radial-gradient(circle at 66% 70%,#5ec8ff 0 var(--o),#0000 calc(var(--o) + .7px)),
+radial-gradient(circle at 87% 40%,#ff9ad5 0 var(--o),#0000 calc(var(--o) + .7px)),
+linear-gradient(180deg,color-mix(in srgb,var(--c) 72%,#fff) 0,var(--c) 42%,color-mix(in srgb,var(--c) 68%,#000) 100%)}
+html.xmas .disk:not(.down):nth-child(even){background:
+radial-gradient(circle at 20% 38%,#ffd54a 0 var(--o),#0000 calc(var(--o) + .7px)),
+radial-gradient(circle at 34% 72%,#ff4b4b 0 var(--o),#0000 calc(var(--o) + .7px)),
+radial-gradient(circle at 70% 36%,#fff 0 var(--o),#0000 calc(var(--o) + .7px)),
+radial-gradient(circle at 84% 70%,#ffd54a 0 var(--o),#0000 calc(var(--o) + .7px)),
+linear-gradient(180deg,color-mix(in srgb,var(--c) 72%,#fff) 0,var(--c) 42%,color-mix(in srgb,var(--c) 68%,#000) 100%)}
+/* the smallest disk is always the top of a tree, so it carries the star */
+html.xmas .disk[data-d="1"]::after{content:"★";content:"★"/"";position:absolute;left:50%;bottom:calc(100% - 3px);transform:translateX(-50%);font:400 clamp(16px,calc(var(--h) * 1.15),32px)/1 system-ui,sans-serif;color:#ffd54a;text-shadow:0 0 6px #ffd54acc,0 0 14px #ffb300aa;pointer-events:none;animation:xglow 2.4s ease-in-out infinite}
+@keyframes xglow{50%{text-shadow:0 0 10px #ffe58a,0 0 22px #ffb300}}
+/* a snowdrift for the base */
+html.xmas .base{background:linear-gradient(180deg,#fff 0,#e8f0f8 55%,#c7d6e6 100%)}
+html.xmas .base::before{content:"";position:absolute;left:0;right:0;top:-6px;height:8px;background:radial-gradient(ellipse 14px 7px at 50% 100%,#fff 96%,#0000) 0 0/26px 8px repeat-x}
+html.xmas h1::after{content:"🎄";content:"🎄"/"";margin-left:.2em;font-size:.7em}
+@media(prefers-reduced-motion:reduce){html.xmas .board::before,html.xmas .disk[data-d="1"]::after{animation:none}}
+/* ===== end XMAS ===== */
 </style>
 </head>
 <body>
@@ -658,6 +702,7 @@ body.lesson .controls button{flex:1 1 40%}
     <div class="themeRow"><span>Mode tips</span><button id="tipReset"></button></div>
     <div class="themeRow"><span>Guide progress</span><button id="guideReset">Reset</button></div>
     <div class="themeRow"><span>Appearance</span><button id="themeBtn"></button></div>
+    <div class="themeRow"><span>Christmas trees 🎄</span><button id="xmasBtn" aria-pressed="false"></button></div><!-- XMAS -->
     <button class="pri" id="rulesClose">Got it</button>
   </div></section>
 </div>
@@ -671,6 +716,7 @@ const triOf=d=>(d-1)%3;
 const hasColor=r=>r==='color'||r==='flipcolor',isFlip=r=>r==='flip'||r==='flipcolor';
 const diskColor=d=>{
   if(vr&&hasColor(vr.rule))return [TRI[triOf(d)],'#fff'];
+  if(document.documentElement.classList.contains('xmas'))return [`hsl(${d%2?134:148} 54% ${Math.round(47-19*(n>1?(d-1)/(n-1):0))}%)`,'#fff'];   // XMAS: green tree tiers, lighter at the top
   if(n<=8)return [COLORS[d-1],TEXT[d-1]];
   const h=Math.round(8+(d-1)*330/(n-1));
   const light=h>35&&h<190;
@@ -1985,6 +2031,14 @@ const themeBtn=$('themeBtn');
 const syncTheme=()=>{const light=document.documentElement.classList.contains('ui-light');themeBtn.textContent=light?'Switch to dark':'Switch to light';const m=document.querySelector('meta[name=theme-color]');if(m)m.content=light?'#efe2c8':'#1b1410'};
 themeBtn.onclick=()=>{const light=document.documentElement.classList.toggle('ui-light');try{localStorage.setItem('hanoi-theme',light?'light':'dark')}catch(e){}syncTheme()};
 syncTheme();
+// ---- XMAS: temporary Christmas tree mode (delete this block to remove it) ----
+const xmasBtn=$('xmasBtn'),xmasOn=()=>document.documentElement.classList.contains('xmas');
+const syncXmas=()=>{xmasBtn.textContent=xmasOn()?'Turn off':'Turn on';xmasBtn.setAttribute('aria-pressed',xmasOn())};
+function setXmas(on){document.documentElement.classList.toggle('xmas',on);try{localStorage.setItem('hanoi-xmas',on?'on':'off')}catch(e){}syncXmas();render()}
+xmasBtn.onclick=()=>setXmas(!xmasOn());
+window.addEventListener('hashchange',()=>{if(location.hash==='#christmas')setXmas(true)});
+syncXmas();
+// ---- end XMAS ----
 $('rulesClose').onclick=()=>rulesEl.classList.remove('show');
 rulesEl.addEventListener('pointerdown',e=>{if(e.target===rulesEl)rulesEl.classList.remove('show')});
 const ro=new ResizeObserver(()=>render());ro.observe(pegsEl);
