@@ -16,6 +16,7 @@
   - *Colour Clash:* a disk may never land on one of its own colour.
   - *Flip:* every move turns the disk over, and every disk must finish the right way up.
   - *Clash × Flip:* Flip and Colour Clash at once.
+  - *Mystery (experimental, under More):* every disk looks the same size and the tower starts in a random order. Sizes are hidden; a disk only fits on a bigger one, so you find out by trying. Each game deals a new tower with its own par; sizes are revealed at the end.
 - **Best move:** 10 positions; make the single best move in each. Works with every rule, the flip games included (up to 8 disks).
 - **Speedrun:** a switch that turns any of the above into a timed run, with records and split times.
 - **Christmas trees (temporary):** a festive look you switch on in Rules. Each tower becomes a Christmas tree: green tiers with baubles, a gold star on the smallest disk, candy-cane rods, a snowdrift base and falling snow. Colour Clash games keep their red, green and blue disks so the rule still reads. Everything for it is marked `XMAS` in `index.html`, so it can be taken out in one go.
