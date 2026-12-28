@@ -2124,7 +2124,7 @@ pegsEl.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&boardEl.da
 const act0=fn=>{fn()};
 document.addEventListener('keydown',e=>{
   if(e.target.tagName==='SELECT')return;
-  const k=e.key;
+  const k=/^Numpad[1-3]$/.test(e.code)?e.code.slice(6):e.key;   // the number pad's 1–3 work with Num Lock off too
   if($('dailySheet').classList.contains('show')){if(k==='Escape'){e.preventDefault();$('dailySheet').classList.remove('show')}return}
   if($('shareSheet').classList.contains('show')){if(k==='Escape'){e.preventDefault();$('shareSheet').classList.remove('show')}return}
   if(cfEl.classList.contains('show')){if(k==='Escape'){e.preventDefault();closeConfirm()}else if(k==='r'||k==='R'){e.preventDefault();confirmRestart()}return}
