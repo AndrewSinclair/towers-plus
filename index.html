@@ -761,9 +761,15 @@ function mysteryDeal(){
   if(vr.deal){pegs=vr.deal.st.map(p=>p.slice());vr.bumps=0;return}   // Restart: the same tower again
   let best=null;
   for(let t=0;t<12;t++){const st=[shuffled(Array.from({length:n},(_,i)=>i+1)),[],[]],par=mysteryPath(st,n).length;if(!best||par>best.par)best={st,par}}
-  vr.deal=best;pegs=best.st.map(p=>p.slice());vr.par=best.par;vr.bumps=0;vr.cmap=[0,...shuffled(Array.from({length:n},(_,i)=>i))];
+  vr.deal=best;pegs=best.st.map(p=>p.slice());vr.par=best.par;[vr.lo,vr.hi]=myTarget(best.par,n);vr.bumps=0;vr.cmap=[0,...shuffled(Array.from({length:n},(_,i)=>i))];
 }
 const myName=d=>MY_NAME[vr.cmap[d]];
+// a target range, not a hard par: a computer player that can't see the sizes either (it assumes an order that fits
+// what it knows, plans the quickest route, re-plans on a bounce) was run on hundreds of towers of each size;
+// its moves divided by the sizes-known par: [good game (25th percentile), rough game (75th percentile)]
+const MY_RATIO={3:[1.14,1.57],4:[1.27,1.8],5:[1.46,1.96],6:[1.49,2],7:[1.55,2.07],8:[1.59,2.24]};
+const myTarget=(par,k)=>{const [a,b]=MY_RATIO[k]||MY_RATIO[8];const lo=Math.max(par,Math.round(par*a));return [lo,Math.max(lo,Math.round(par*b))]};
+const myStars=b=>!b?0:b.lo?(b.moves<=b.lo?3:b.moves<=b.hi?2:1):1;
 const flipNow=()=>!!(vr&&isFlip(vr.rule)),downCount=()=>ori.slice(1,n+1).filter(Boolean).length;
 
 for(let i=3;i<=16;i++)nSel.insertAdjacentHTML('beforeend',`<option value="${i}">${i} disks</option>`);
@@ -853,6 +859,11 @@ function render(){
     const pb=pzBest(pz.n,pz.i,pz.rule);bestEl.textContent=pb?pb.moves.toLocaleString():'—';
     if(pb){const sm=document.createElement('small');sm.textContent='in '+fmtMs(pb.ms);bestEl.append(sm)}
     }
+  }else if(vr&&vr.rule==='mystery'){
+    $('lblMin').textContent='Target';$('lblTime').textContent='Time';$('lblBest').textContent='Your best';
+    minEl.textContent=vr.lo?`${vr.lo}–${vr.hi}`:'—';
+    $('time').textContent=fmt(elapsed());
+    const vb=vrBest(vr.rule,n),st=myStars(vb);bestEl.textContent=vb?'★'.repeat(st)+'☆'.repeat(3-st):'—';
   }else if(vr){
     $('lblMin').textContent='Par';$('lblTime').textContent='Time';$('lblBest').textContent='Your best';
     minEl.textContent=vr.par.toLocaleString();
@@ -957,7 +968,8 @@ function loadStep(){
   const st=run.steps[run.k];
   pz=null;vr=null;n=st.n;
   if(run.kind==='puzzle'){const rl=run.rule||'classic',p=puzzlesFor(st.n,rl)[st.i];pz={n:st.n,i:st.i,rule:rl,start:p.start,par:p.par,ori:p.ori};if(rl!=='classic')vr={rule:rl,par:p.par};pegs=p.start.map(q=>q.slice())}
-  else{if(run.kind==='variant')vr={rule:run.rule,par:parFor(run.rule,st.n)};pegs=[[],[],[]];for(let d=n;d>=1;d--)pegs[0].push(d)}
+  else{if(run.kind==='variant')vr={rule:run.rule,par:parFor(run.rule,st.n)};pegs=[[],[],[]];for(let d=n;d>=1;d--)pegs[0].push(d);if(isMystery())mysteryDeal()}
+  document.body.classList.toggle('mystery',isMystery());
   ori=pz&&pz.ori?pz.ori.slice():new Array(n+1).fill(0);
   sel=null;moves=0;history=[];won=false;
 }
@@ -1001,6 +1013,7 @@ function runLevelDone(){
   const now=Date.now(),split=now-run.lvlStart,st=run.steps[run.k];
   run.splits.push(split);
   if(run.kind==='levels')recordLevel(n,moves,Math.round(split/1000));
+  else if(run.kind==='variant'&&run.rule==='mystery'){}   // run levels are timed, not scored on moves
   else if(run.kind==='variant'){const b=vrBest(run.rule,n),secs=Math.round(split/1000);if(!b||moves<b.moves||(moves===b.moves&&secs<b.secs)){try{localStorage.setItem(vrKey(run.rule,n),JSON.stringify({moves,secs}))}catch(e){}}}
   else{const b=pzBest(st.n,st.i,run.rule);if(!b||moves<b.moves||(moves===b.moves&&split<b.ms)){try{localStorage.setItem(pzKey(st.n,st.i,run.rule),JSON.stringify({moves,ms:split}))}catch(e){}}}
   if(run.k<run.steps.length-1){
@@ -1057,11 +1070,11 @@ function puzzleDone(){
 function variantDone(){
   won=true;clearInterval(timer);
   const secs=elapsed(),prev=vrBest(vr.rule,n),my=vr.rule==='mystery';
-  const over=b=>b.moves-(b.par||0);   // Mystery: every tower is different, so compare moves over par
-  const isBest=!tutorUsed&&(!prev||(my?over({moves,par:vr.par})<over(prev):moves<prev.moves)||((my?over({moves,par:vr.par})===over(prev):moves===prev.moves)&&secs<prev.secs));
-  if(isBest){try{localStorage.setItem(vrKey(vr.rule,n),JSON.stringify(my?{moves,secs,par:vr.par,bumps:vr.bumps}:{moves,secs}))}catch(e){}}
-  $('winTitle').textContent=moves===vr.par?'Perfect — par!':'Solved!';
-  if(my)$('winText').textContent=`Sizes revealed! ${moves} moves (par ${vr.par} for this tower) and ${vr.bumps} bounce${vr.bumps===1?'':'s'}, in ${fmt(secs)}.`+(isBest?(prev?' New personal best.':''):` Your best is ${over(prev)?'+'+over(prev)+' over par':'par'}.`);
+  const over=b=>b.moves/(b.lo||b.par||1);   // Mystery: every tower is different, so compare against its target
+  const isBest=!tutorUsed&&(!prev||(my?over({moves,lo:vr.lo})<over(prev):moves<prev.moves)||((my?over({moves,lo:vr.lo})===over(prev):moves===prev.moves)&&secs<prev.secs));
+  if(isBest){try{localStorage.setItem(vrKey(vr.rule,n),JSON.stringify(my?{moves,secs,par:vr.par,lo:vr.lo,hi:vr.hi,bumps:vr.bumps}:{moves,secs}))}catch(e){}}
+  $('winTitle').textContent=my?(moves<=vr.par?'Perfect!':moves<=vr.lo?'Brilliant!':moves<=vr.hi?'On target!':'Solved!'):moves===vr.par?'Perfect — par!':'Solved!';
+  if(my){const st=myStars({moves,lo:vr.lo,hi:vr.hi});$('winText').textContent=`Sizes revealed! ${moves} moves (target ${vr.lo}–${vr.hi}) and ${vr.bumps} bounce${vr.bumps===1?'':'s'}, in ${fmt(secs)}. ${'★'.repeat(st)}${'☆'.repeat(3-st)} With the sizes showing it takes ${vr.par}.`+(isBest&&prev?' New personal best.':'')}
   else $('winText').textContent=`${VR[vr.rule].name}: ${moves.toLocaleString()} moves (par ${vr.par.toLocaleString()}) in ${fmt(secs)}.`+(tutorUsed?' Tutor mode was on, so this score isn\'t saved.':isBest?(prev?' New personal best.':''):` Your best is ${prev.moves.toLocaleString()}.`);
   setShare(`I beat ${VR[vr.rule].name} with ${n} disks in Towers+ in ${moves.toLocaleString()} moves (par ${vr.par.toLocaleString()}) and ${fmt(secs)}.`,isBest,currentHash());
   $('splits').hidden=true;
@@ -1319,7 +1332,7 @@ $('shareSheet').addEventListener('pointerdown',e=>{if(e.target===$('shareSheet')
 const VMIN=3,VMAX=10;
 const vmax=r=>r==='flip'||r==='mystery'?8:r==='flipcolor'?9:VMAX;   // Mystery has 8 colours   // 6 states per disk: Flip stops at 8; Clash × Flip has far fewer legal positions, so it can go to 9
 const VR={
-  mystery:{name:'Mystery',card:'Every disk looks the same size, in a random order. Try a move to find out which is bigger.',rule:'Every disk looks the same size, and the tower starts in a random order. The real sizes are hidden, but the usual rule still holds: a disk only fits on a bigger one. Try a move: if it fits, that disk is smaller; if it bounces, it is bigger. The sizes are revealed when you finish.',ico:'<svg viewBox="0 0 56 40" class="ico"><rect x="10" y="29" width="36" height="7" rx="3.5" fill="currentColor"/><rect x="10" y="20" width="36" height="7" rx="3.5" fill="currentColor" opacity=".7"/><rect x="10" y="11" width="36" height="7" rx="3.5" fill="currentColor" opacity=".45"/><text x="28" y="9" text-anchor="middle" font-size="11" font-weight="800" fill="currentColor">?</text></svg>'},
+  mystery:{name:'Mystery',card:'Every disk looks the same size, in a random order. Try a move to find out which is bigger.',rule:'Every disk looks the same size, and the tower starts in a random order. The real sizes are hidden, but the usual rule still holds: a disk only fits on a bigger one. Try a move: if it fits, that disk is smaller; if it bounces, it is bigger. The sizes are revealed when you finish. Every tower is different, so instead of a fixed par you get a target range of moves.',ico:'<svg viewBox="0 0 56 40" class="ico"><rect x="10" y="29" width="36" height="7" rx="3.5" fill="currentColor"/><rect x="10" y="20" width="36" height="7" rx="3.5" fill="currentColor" opacity=".7"/><rect x="10" y="11" width="36" height="7" rx="3.5" fill="currentColor" opacity=".45"/><text x="28" y="9" text-anchor="middle" font-size="11" font-weight="800" fill="currentColor">?</text></svg>'},
   adjacent:{name:'Neighbours only',card:'Only to the rod next door: 1 ↔ 2 ↔ 3. Never straight from 1 to 3.',rule:'Disks may only move to a neighbouring rod: 1 ↔ 2 and 2 ↔ 3. Never straight from 1 to 3.',ico:'<svg viewBox="0 0 56 40" class="ico"><path d="M6 20h44M14 12l-8 8 8 8M42 12l8 8-8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="28" cy="20" r="4" fill="currentColor"/></svg>'},
   oneway:{name:'One-way',card:'Disks only travel clockwise: 1 → 2 → 3 → 1.',rule:'Disks only travel clockwise: 1 → 2 → 3 → 1. Every rod sends to the next one.',ico:'<svg viewBox="0 0 56 40" class="ico"><path d="M12 30A16 13 0 1 1 44 30" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M38 24l6 6 6-6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>'},
   flip:{name:'Flip',rule:'Every move turns the disk over. Finish with every disk the right way up.',ico:'<svg viewBox="0 0 56 40" class="ico"><rect x="6" y="24" width="44" height="11" rx="5.5" fill="currentColor"/><path d="M13 18C17 5 39 5 43 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M36 15l7 3 2-7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>'},
@@ -1340,7 +1353,7 @@ function renderVrRules(){
 }
 function renderVrList(rule){
   let solved=0;
-  if(speedOn&&rule!=='mystery'){
+  if(speedOn){
     $('vrList').innerHTML=Array.from({length:vmax(rule)-VMIN+1},(_,j)=>{
       const k=VMIN+j,rb=srBestOf({kind:'variant',rule,target:k}),lv=k-2;if(rb)solved++;
       return `<button class="lvl${rb?' done':''}" data-n="${k}" aria-label="Speedrun 3 to ${k} disks"><span class="num">${k}<small>disks</small></span><span class="bs">${lv} level${lv>1?'s':''}</span><span class="bs${rb?' rec':''}">${rb?fmtMs(rb.ms):'—'}</span></button>`;
@@ -1352,12 +1365,12 @@ function renderVrList(rule){
   }
   $('vrList').innerHTML=Array.from({length:vmax(rule)-VMIN+1},(_,j)=>{
     const k=VMIN+j,b=vrBest(rule,k);
-    if(rule==='mystery'){const st=b?vrStars(b.par,b):0;if(b)solved++;const ov=b&&b.moves-b.par;
-      return `<button class="lvl${b?' done':''}" data-n="${k}" aria-label="${k} disks"><span class="num">${k}<small>disks</small></span><span class="st">${'<b>★</b>'.repeat(st)}${'★'.repeat(3-st)}</span><span class="bs">${b?(ov?'+'+ov+' over par':'par!'):'Not solved yet'}</span></button>`}
+    if(rule==='mystery'){const st=myStars(b);if(b)solved++;
+      return `<button class="lvl${b?' done':''}" data-n="${k}" aria-label="${k} disks"><span class="num">${k}<small>disks</small></span><span class="st">${'<b>★</b>'.repeat(st)}${'★'.repeat(3-st)}</span><span class="bs">${b?b.moves+(b.lo?` · target ${b.lo}–${b.hi}`:''):'Not solved yet'}</span></button>`}
     const par=parFor(rule,k),st=vrStars(par,b);if(b)solved++;
     return `<button class="lvl${b?' done':''}" data-n="${k}" aria-label="${k} disks, par ${par}"><span class="num">${k}<small>disks</small></span><span class="st">${'<b>★</b>'.repeat(st)}${'★'.repeat(3-st)}</span><span class="bs">${b?b.moves.toLocaleString()+' · par '+par.toLocaleString():'par '+par.toLocaleString()}</span></button>`;
   }).join('');
-  $('vrTitle').textContent=VR[rule].name;$('resetVr').textContent='Reset scores';$('vrFoot').textContent='★★★ par · ★★ within 1.5× par · ★ solved';
+  $('vrTitle').textContent=VR[rule].name;$('resetVr').textContent='Reset scores';$('vrFoot').textContent=rule==='mystery'?'★★★ at or under the target · ★★ within it · ★ solved':'★★★ par · ★★ within 1.5× par · ★ solved';
   $('vrSub').textContent=`${solved}/${vmax(rule)-VMIN+1} solved`;
   $('vrRuleText').textContent=VR[rule].rule;
 }
@@ -1528,7 +1541,7 @@ function startVariant(rule,k){
   boardEl.focus({preventScroll:true});
 }
 $('vrRules').addEventListener('click',e=>{const b=e.target.closest('.rcard');if(b){showVrList(b.dataset.rule);tipFor('rule-'+b.dataset.rule)}});
-$('vrList').addEventListener('click',e=>{const b=e.target.closest('.lvl');if(!b)return;if(speedOn&&vrView!=='mystery')startRun({kind:'variant',rule:vrView,target:+b.dataset.n});else startVariant(vrView,+b.dataset.n)});
+$('vrList').addEventListener('click',e=>{const b=e.target.closest('.lvl');if(!b)return;if(speedOn)startRun({kind:'variant',rule:vrView,target:+b.dataset.n});else startVariant(vrView,+b.dataset.n)});
 $('vrBack').onclick=showVrRules;
 /* ---- puzzles ---- */
 const PZ_COUNT=9,pzCache={};
@@ -1881,7 +1894,7 @@ const FAM_ICO={classic:'<svg viewBox="0 0 36 22" aria-hidden="true"><rect x="1" 
 const famIco=f=>FAM_ICO[f]||VR[f].ico.replace(/class="ico"\s*/,'');
 for(const b of document.querySelectorAll('.fam'))b.innerHTML=famIco(b.dataset.fam)+`<span>${FAM_NAME[b.dataset.fam]}</span>`;
 function goMenu(rule,play){
-  if(rule==='mystery')play='free';   // a new random tower each game: no puzzles, Best move or speedruns
+  if(rule==='mystery')play='free';   // a new random tower each game: no puzzles or Best move
   if(famOf(rule)==='more'){moreRule=rule;try{localStorage.setItem('hanoi-moreRule',rule)}catch(e){}}
   if(play==='free'){if(rule==='classic')return setMode('levels');vrView=rule;$('vrRulesWrap').hidden=true;$('vrLevelsWrap').hidden=false;return setMode('variant')}
   if(play==='puzzle'){if(pzRule!==rule){setPzRule(rule);pzView=null}return setMode('puzzle')}
@@ -1893,7 +1906,7 @@ function renderFam(){
   for(const t of document.querySelectorAll('.tab')){const on=t.dataset.play===pl;t.classList.toggle('on',on);t.setAttribute('aria-selected',on)}
   const mr=$('moreRules');mr.hidden=f!=='more';
   if(f==='more')mr.innerHTML=MORE_RULES.map(rl=>`<button role="radio" aria-checked="${rl===rule}" data-rule="${rl}" aria-label="${ruleLabel(rl)}">${PZ_CHIP[rl]}</button>`).join('');
-  $('srToggle').classList.toggle('off',pl==='best'||rule==='mystery');
+  $('srToggle').classList.toggle('off',pl==='best');
   for(const t of document.querySelectorAll('.tab'))t.classList.toggle('off',rule==='mystery'&&t.dataset.play!=='free');
 }
 function setMode(m){
@@ -2391,7 +2404,7 @@ function showWin(){
     $('toLevels').textContent='Back to the guide';
   }
   $('win').classList.add('show');
-  celebrate(/^(Perfect|Flawless)/.test($('winTitle').textContent));
+  celebrate(/^(Perfect|Flawless|Brilliant)/.test($('winTitle').textContent));
 }
 // the party for a perfect solve
 const PARTY_EMOJI=['🤯','💪','🥳','🔥','🤩','🏆','🎉','👑','⚡','🚀'];
