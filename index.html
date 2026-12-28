@@ -39,6 +39,8 @@ header{display:flex;align-items:flex-start;justify-content:space-between;gap:10p
 header button{padding:0 12px}
 h1{font:800 clamp(24px,6.6vw,46px)/1.05 "Baloo 2",system-ui,sans-serif;margin:0;text-wrap:balance}
 .sub{color:var(--mute);font-size:15px;margin:2px 0 0}
+.modeTag{margin:2px 0 0;font-size:15px;font-weight:800;color:var(--acc);line-height:1.3}
+@media (max-width:380px){#gameSub{display:none}}   /* small phones: the game's name is enough, the board gets the room */
 .stats{display:flex;flex-wrap:wrap;gap:8px;margin:clamp(8px,1.6vh,16px) 0 clamp(8px,1.4vh,12px);flex:none}
 .stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:6px 8px;flex:1 1 auto;min-width:max-content}
 .stat b small{display:inline;margin-left:4px;font:700 13px/1.2 Nunito,sans-serif;color:var(--mute)}
@@ -488,6 +490,7 @@ html.xmas h1::after{content:"🎄";content:"🎄"/"";margin-left:.2em;font-size:
   <header>
     <div>
       <h1>Towers<span class="plus">+</span></h1>
+      <p class="modeTag" id="modeTag">Classic · 3 disks</p>
       <p class="sub" id="gameSub">Goal: move the stack to the Goal rod.</p>
     </div>
     <div class="hbtns"><button id="levelsBtn">Menu</button><button id="rulesBtn">Rules</button></div>
@@ -830,6 +833,7 @@ function render(){
     return `<div class="${cls.join(' ')}" data-i="${i}" role="button" aria-label="Rod ${i+1}${i===2?' (goal)':''}, ${p.length} disks"><span class="tag">${i+1}${i===2?'<b class="goalTag">Goal</b>':''}</span>${vr&&vr.rule==='oneway'?`<span class="vtip">→ ${(i+1)%3+1}</span>`:vr&&vr.rule==='adjacent'?`<span class="vtip">${i===1?'↔ 1, 3':'↔ 2'}</span>`:''}${disks}</div>`;
   }).join('');
   flipAnim=0;
+  $('modeTag').textContent=gameLabel();
   $('gameSub').textContent=bm?'Make the best move towards the Goal rod.':pz?'Goal: stack every disk on the Goal rod.':'Goal: move the stack to the Goal rod.';
   $('moves').textContent=moves.toLocaleString();
   const minEl=$('min'),bestEl=$('best');
@@ -962,6 +966,17 @@ function recordLevel(k,mv,secs){
 const runSpec=()=>({kind:run.kind,target:run.target,rule:run.rule,i:run.i});
 const runNextPuzzle=()=>run&&run.kind==='puzzle'?nextPuzzle(run.target,run.i,run.rule||'classic'):null;
 const startNextPuzzleRun=nx=>startRun({kind:'puzzle',target:nx.n,i:nx.i,rule:run.rule||'classic'});
+// what is being played, so a screenshot or a friend can tell: e.g. "Mystery · 8 disks"
+function gameLabel(){
+  const rl=r=>r&&r!=='classic'?ruleLabel(r)+' · ':'';
+  if(lesson)return `Lesson · ${n} disks`;
+  if(bm)return bm.practice?'Best move · practice round':`Best move · ${rl(bm.rule)}${n} disks`;
+  if(run)return 'Speedrun · '+(run.kind==='variant'?`${VR[run.rule].name} · 3 → ${run.target} disks`:run.kind==='puzzle'?`${rl(run.rule)}${run.target}-disk puzzle #${run.i+1}`:`Classic · 3 → ${run.target} disks`);
+  if(pz&&pz.daily)return `Daily puzzle · ${rl(pz.daily.rule)}${n} disks`;
+  if(pz)return `Puzzle #${pz.i+1} · ${rl(pz.rule)}${n} disks`;
+  if(vr)return `${VR[vr.rule].name} · ${n} disks${wheels?' · training wheels':''}`;
+  return `Classic · ${n} disks`;
+}
 const runName=sp=>sp.kind==='puzzle'?`${sp.target}-disk ${sp.rule&&sp.rule!=='classic'?VR[sp.rule].name+' ':''}puzzle #${sp.i+1}`:sp.kind==='variant'?`${VR[sp.rule].name}, 3 → ${sp.target} disks`:`3 → ${sp.target} disks`;
 const stepLabel=st=>st.i!==undefined?'#'+(st.i+1):st.n+' disks';
 function loadStep(){
