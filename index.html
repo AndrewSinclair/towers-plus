@@ -51,7 +51,12 @@ body.mystery .myHelp{display:inline-flex}body.mystery #gameSub{display:none}
 @keyframes jumble2{0%,100%{transform:none}20%{transform:translate(34px,4px) rotate(6deg)}45%{transform:translate(-30px,-5px) rotate(-5deg)}70%{transform:translate(16px,2px)}}
 #pegs.myIn .disk{animation:myIn .45s ease-out both}
 @keyframes myIn{from{filter:grayscale(1) brightness(.7);transform:scale(.92)}to{filter:none;transform:none}}
-@media (prefers-reduced-motion:reduce){#pegs.jumble .disk,#pegs.myIn .disk{animation:none}}
+/* intro stage 2: each disk squeezes from its real width; after a win: each one grows back, smallest first */
+.disk.squeeze{animation:squeeze .6s cubic-bezier(.3,1.3,.5,1) both}
+@keyframes squeeze{from{width:var(--w0)}}
+.disk.grow{animation:grow .6s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes grow{from{width:64%;filter:brightness(1.7) saturate(1.3)}55%{filter:brightness(1.25)}}
+@media (prefers-reduced-motion:reduce){#pegs.jumble .disk,#pegs.myIn .disk,.disk.squeeze,.disk.grow{animation:none}}
 .tipBody .myReplay{margin-top:4px}   /* small phones: the game's name is enough, the board gets the room */
 .stats{display:flex;flex-wrap:wrap;gap:8px;margin:clamp(8px,1.6vh,16px) 0 clamp(8px,1.4vh,12px);flex:none}
 .stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:6px 8px;flex:1 1 auto;min-width:max-content}
@@ -804,6 +809,16 @@ function endIntro(quiet){
   render();pegsEl.classList.remove('myIn');void pegsEl.offsetWidth;pegsEl.classList.add('myIn');setTimeout(()=>pegsEl.classList.remove('myIn'),600);
   say(`Your turn! ${VR_SHORT[vr.rule]}`);
 }
+// after a Mystery win: a wiggle, then each disk grows back to its real size, smallest first, before the result shows
+let myReveal=null;
+function startReveal(done){
+  const me=myReveal={k:0,done,t:[]},at=(ms,f)=>me.t.push(setTimeout(()=>{if(myReveal===me)f()},ms));
+  render();pegsEl.classList.add('jumble');say('Revealing the real sizes…','good');
+  at(950,()=>{pegsEl.classList.remove('jumble');me.k=1;render()});
+  for(let d=2;d<=n;d++)at(950+(d-1)*280,()=>{me.k=d;render()});
+  at(950+(n-1)*280+700,finishReveal);
+}
+function finishReveal(){if(!myReveal)return;const f=myReveal.done;myReveal.t.forEach(clearTimeout);myReveal=null;pegsEl.classList.remove('jumble');render();f()}
 const myIntroPegs=()=>myIntro&&isMystery()?[Array.from({length:n},(_,i)=>n-i),[],[]]:null;
 // the rules, spelled out for this tower
 function myRulesHTML(){
@@ -851,7 +866,7 @@ function srBestOf(sp){try{return JSON.parse(localStorage.getItem(srKeyOf(sp)))}c
 const srBest=k=>srBestOf({kind:'levels',target:k});
 
 function newGame(){
-  stopSolve();
+  stopSolve();if(myReveal){myReveal.t.forEach(clearTimeout);myReveal=null}
   if(pz)pegs=pz.start.map(p=>p.slice());
   else{pegs=[[],[],[]];for(let d=n;d>=1;d--)pegs[0].push(d)}
   endIntro(true);
@@ -884,12 +899,12 @@ function render(){
     const lm=solving&&solving.last;
     if(lm&&lm[0]===i)cls.push('from');
     const disks=p.map((d,j)=>{
-      const my=isMystery()&&!!vr.cmap&&vr.cmap[d]!==undefined,ci=my?vr.cmap[d]:0,width=my&&!won?64:30+70*(d/n);
+      const my=isMystery()&&!!vr.cmap&&vr.cmap[d]!==undefined,ci=my?vr.cmap[d]:0,shown=won&&!(myReveal&&d>myReveal.k),width=my&&!shown?64:30+70*(d/n);
       const lifted=(sel===i&&j===p.length-1?' lifted':'')+(lm&&lm[1]===i&&j===p.length-1?(flipNow()?' flip':' moved'):d===flipAnim?' flip':'')+(ori[d]?' down':'');
       if(introP){const real=myIntro.stage===1,[c,t]=real?(vr.rule==='myclash'?[TRI[triOf(d)],'#fff']:['#a08a70','#fff']):['#6b5d4f','#e8dccb'];
-        return `<div class="disk" style="--c:${c};--t:${t};--h:${H}px;--g:${gap}px;width:${real?30+70*(d/n):64}%" aria-label="${real?'Disk '+d:'Hidden disk'}">${real?d:'?'}</div>`}
-      const [c,t]=my?(won&&vr.rule==='myclash'?[TRI[triOf(d)],'#fff']:vr.rule==='myclash'?['#7a6a5a','#fff']:[COLORS[ci],TEXT[ci]]):diskColor(d);
-      if(my)return `<div class="disk${lifted}" style="--c:${c};--t:${t};--h:${H}px;--g:${gap}px;width:${width}%" data-d="${d}" aria-label="${vr.rule==='myclash'?MY_SYM_NAME[ci]:MY_NAME[ci]} disk${won?', size '+d:''}${ori[d]?', upside down':''}">${ori[d]?'<span class="dn" aria-hidden="true">▼</span>':''}${won?d:MY_SYM[ci]}</div>`;
+        return `<div class="disk${!real&&myIntro.stage===2?' squeeze':''}" style="--c:${c};--t:${t};--h:${H}px;--g:${gap}px;--w0:${30+70*(d/n)}%;width:${real?30+70*(d/n):64}%" aria-label="${real?'Disk '+d:'Hidden disk'}">${real?d:'?'}</div>`}
+      const [c,t]=my?(shown&&vr.rule==='myclash'?[TRI[triOf(d)],'#fff']:vr.rule==='myclash'?['#7a6a5a','#fff']:[COLORS[ci],TEXT[ci]]):diskColor(d);
+      if(my)return `<div class="disk${lifted}${myReveal&&d===myReveal.k?' grow':''}" style="--c:${c};--t:${t};--h:${H}px;--g:${gap}px;width:${width}%" data-d="${d}" aria-label="${vr.rule==='myclash'?MY_SYM_NAME[ci]:MY_NAME[ci]} disk${shown?', size '+d:''}${ori[d]?', upside down':''}">${ori[d]?'<span class="dn" aria-hidden="true">▼</span>':''}${shown?d:MY_SYM[ci]}</div>`;
       return `<div class="disk${lifted}" style="--c:${c};--t:${t};--h:${H}px;--g:${gap}px;width:${width}%" data-d="${d}" aria-label="Disk ${d}${ori[d]?', upside down':''}">${ori[d]?'<span class="dn" aria-hidden="true">▼</span>':''}${d}</div>`;
     }).join('');
     return `<div class="${cls.join(' ')}" data-i="${i}" role="button" aria-label="Rod ${i+1}${i===2?' (goal)':''}, ${p.length} disks"><span class="tag">${i+1}${i===2?'<b class="goalTag">Goal</b>':''}</span>${vr&&vr.rule==='oneway'?`<span class="vtip">→ ${(i+1)%3+1}</span>`:vr&&vr.rule==='adjacent'?`<span class="vtip">${i===1?'↔ 1, 3':'↔ 2'}</span>`:''}${disks}</div>`;
@@ -995,6 +1010,7 @@ function doMove(a,b,record=true){
 }
 
 function select(i){
+  if(myReveal){finishReveal();return}   // a tap skips the reveal
   if(myIntro){endIntro();return}   // a tap skips the Mystery intro
   if(won||solving||(bm&&bm.lock)||(run&&run.counting))return;
   if(sel===null){
@@ -1161,10 +1177,8 @@ function variantDone(){
   $('harder').style.display=more?'':'none';$('harder').textContent=`Add a disk (${n+1})`;
   $('again').style.display='';$('again').classList.toggle('solo',!more);$('again').textContent=my?'New tower':'Retry';
   $('toLevels').textContent='Variants menu';
-  render();
-  showWin();
-  say('Solved!','good');
-  $(more?'harder':'again').focus({preventScroll:true});
+  const fin=()=>{render();showWin();say('Solved!','good');$(more?'harder':'again').focus({preventScroll:true})};
+  if(my)startReveal(fin);else fin();
 }
 function checkWin(){
   if(pegs[2].length!==n)return;
@@ -1610,7 +1624,7 @@ function routeHash(){
   return false;
 }
 window.addEventListener('hashchange',routeHash);
-function clearModes(){endIntro(true);if(run){clearInterval(run.cd);clearTimeout(run.cdHide)}document.body.classList.remove('counting');$('countdown').className='countdown';$('countdown').innerHTML='';run=null;pz=null;vr=null;if(bm){clearTimeout(bm.wait);bm=null}lesson=null;wheels=false;guideNext=null;document.body.classList.remove('sr','pz','vr','bm','lesson','wheels','mystery');$('levelsBtn').textContent='Menu'}
+function clearModes(){endIntro(true);if(myReveal){myReveal.t.forEach(clearTimeout);myReveal=null}if(run){clearInterval(run.cd);clearTimeout(run.cdHide)}document.body.classList.remove('counting');$('countdown').className='countdown';$('countdown').innerHTML='';run=null;pz=null;vr=null;if(bm){clearTimeout(bm.wait);bm=null}lesson=null;wheels=false;guideNext=null;document.body.classList.remove('sr','pz','vr','bm','lesson','wheels','mystery');$('levelsBtn').textContent='Menu'}
 function startVariant(rule,k){
   stopSolve();clearInterval(timer);clearModes();
   vr={rule,par:parFor(rule,k)};
