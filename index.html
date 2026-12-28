@@ -727,7 +727,7 @@ const COLORS=['#e2462c','#f08a24','#f3c623','#5cb85c','#2a9d8f','#3a7bd5','#7b5a
 const TEXT=['#fff','#2a1d14','#2a1d14','#1c2a14','#fff','#fff','#fff','#fff'];
 const TRI=['#e2462c','#2f9e5b','#3a7bd5'],TRI_NAME=['red','green','blue'];
 const triOf=d=>(d-1)%3;
-const hasColor=r=>r==='color'||r==='flipcolor',isFlip=r=>r==='flip'||r==='flipcolor';
+const hasColor=r=>r==='color'||r==='flipcolor',isFlip=r=>r==='flip'||r==='flipcolor'||r==='myflip';
 const diskColor=d=>{
   if(vr&&hasColor(vr.rule))return [TRI[triOf(d)],'#fff'];
   if(document.documentElement.classList.contains('xmas'))return [`hsl(${d%2?134:148} 54% ${Math.round(47-19*(n>1?(d-1)/(n-1):0))}%)`,'#fff'];   // XMAS: green tree tiers, lighter at the top
@@ -744,18 +744,21 @@ let lesson=null,wheels=false,fromGuide=false,guideCur=null,guideNext=null,guideM
 // ori[d]: 1 when disk d is upside down (flip variants only)
 // Mystery: disks keep their real sizes in pegs, but all look the same; each has a colour and a symbol instead
 const MY_NAME=['Red','Orange','Yellow','Green','Teal','Blue','Purple','Pink'],MY_SYM=['●','▲','■','◆','★','✚','♥','☾'];
-const isMystery=()=>!!(vr&&vr.rule==='mystery');
+// Mystery and its crossovers: Mystery × Clash (each disk also has a secret colour) and Mystery × Flip
+const MY_RULES=['mystery','myclash','myflip'],isMyRule=r=>MY_RULES.includes(r);
+const isMystery=()=>!!(vr&&isMyRule(vr.rule));
 const shuffled=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 // fewest moves from any position, sizes known (breadth-first; the start may be out of order, every later stack is in order)
-function mysteryPath(st,k){
-  const key=s=>s.map(p=>p.join(',')).join('|');
-  const goal='||'+Array.from({length:k},(_,i)=>k-i).join(','),start=key(st);if(start===goal)return [];
-  const prev=new Map([[start,null]]);let q=[st],found=null;
+function mysteryPath(st,k,rule=vr&&vr.rule,or0=0){
+  const cl=rule==='myclash',fl=rule==='myflip';
+  const key=(s,or)=>s.map(p=>p.join(',')).join('|')+(fl?'#'+or:'');
+  const goal=key([[],[],Array.from({length:k},(_,i)=>k-i)],0),start=key(st,or0);if(start===goal)return [];
+  const prev=new Map([[start,null]]);let q=[[st,or0]],found=null;
   while(q.length&&!found){const nq=[];
-    for(const s of q){for(let a=0;a<3&&!found;a++){const pa=s[a];if(!pa.length)continue;const d=pa[pa.length-1];
-      for(let b=0;b<3;b++){if(b===a)continue;const pb=s[b];if(pb.length&&pb[pb.length-1]<d)continue;
-        const ns=s.slice();ns[a]=pa.slice(0,-1);ns[b]=pb.concat(d);const kk=key(ns);if(prev.has(kk))continue;
-        prev.set(kk,[key(s),a,b]);if(kk===goal){found=kk;break}nq.push(ns)}}if(found)break}
+    for(const [s,or] of q){const sk=key(s,or);for(let a=0;a<3&&!found;a++){const pa=s[a];if(!pa.length)continue;const d=pa[pa.length-1];
+      for(let b=0;b<3;b++){if(b===a)continue;const pb=s[b],t=pb[pb.length-1];if(t!==undefined&&(t<d||(cl&&triOf(t)===triOf(d))))continue;
+        const ns=s.slice();ns[a]=pa.slice(0,-1);ns[b]=pb.concat(d);const nor=fl?or^(1<<d):or,kk=key(ns,nor);if(prev.has(kk))continue;
+        prev.set(kk,[sk,a,b]);if(kk===goal){found=kk;break}nq.push([ns,nor])}}if(found)break}
     q=nq}
   if(!found)return null;const path=[];let c=found;while(prev.get(c)){const [p,a,b]=prev.get(c);path.push([a,b]);c=p}return path.reverse();
 }
@@ -763,15 +766,18 @@ function mysteryPath(st,k){
 function mysteryDeal(){
   if(vr.deal){pegs=vr.deal.st.map(p=>p.slice());vr.bumps=0;return}   // Restart: the same tower again
   let best=null;
-  for(let t=0;t<12;t++){const st=[shuffled(Array.from({length:n},(_,i)=>i+1)),[],[]],par=mysteryPath(st,n).length;if(!best||par>best.par)best={st,par}}
-  vr.deal=best;pegs=best.st.map(p=>p.slice());vr.par=best.par;[vr.lo,vr.hi]=myTarget(best.par,n);vr.bumps=0;vr.cmap=[0,...shuffled(Array.from({length:n},(_,i)=>i))];
+  const tries=vr.rule==='myflip'&&n>=6?4:12;   // Mystery × Flip has many more positions to search
+  for(let t=0;t<tries||!best;t++){const st=[shuffled(Array.from({length:n},(_,i)=>i+1)),[],[]],pl=mysteryPath(st,n);if(!pl)continue;const par=pl.length;if(!best||par>best.par)best={st,par}}   // a few Clash towers can't be solved: skip them
+  vr.deal=best;pegs=best.st.map(p=>p.slice());vr.par=best.par;[vr.lo,vr.hi]=myTarget(best.par,n);vr.bumps=0;vr.cmap=[0,...shuffled(Array.from({length:n},(_,i)=>i))];ori=new Array(n+1).fill(0);
 }
 const myName=d=>MY_NAME[vr.cmap[d]];
 // a target range, not a hard par: a computer player that can't see the sizes either (it assumes an order that fits
 // what it knows, plans the quickest route, re-plans on a bounce) was run on hundreds of towers of each size;
 // its moves divided by the sizes-known par: [good game (25th percentile), rough game (75th percentile)]
-const MY_RATIO={3:[1.14,1.57],4:[1.27,1.8],5:[1.46,1.96],6:[1.49,2],7:[1.55,2.07],8:[1.59,2.24]};
-const myTarget=(par,k)=>{const [a,b]=MY_RATIO[k]||MY_RATIO[8];const lo=Math.max(par,Math.round(par*a));return [lo,Math.max(lo,Math.round(par*b))]};
+const MY_RATIO={mystery:{3:[1.14,1.57],4:[1.27,1.8],5:[1.46,1.96],6:[1.49,2],7:[1.55,2.07],8:[1.59,2.24]},
+  myclash:{3:[1.14,1.57],4:[1.16,1.43],5:[1.19,1.52],6:[1.21,1.45],7:[1.22,1.47],8:[1.22,1.47]},   // 7–8 carried over from 6: too slow to simulate
+  myflip:{3:[1,1.14],4:[1,1.23],5:[1.07,1.35],6:[1.3,1.55]}};
+const myTarget=(par,k,rule=vr.rule)=>{const T=MY_RATIO[rule]||MY_RATIO.mystery,[a,b]=T[k]||T[Math.max(...Object.keys(T))];const lo=Math.max(par,Math.round(par*a));return [lo,Math.max(lo,Math.round(par*b))]};
 const myStars=b=>!b?0:b.lo?(b.moves<=b.lo?3:b.moves<=b.hi?2:1):1;
 const flipNow=()=>!!(vr&&isFlip(vr.rule)),downCount=()=>ori.slice(1,n+1).filter(Boolean).length;
 
@@ -826,8 +832,8 @@ function render(){
     const disks=p.map((d,j)=>{
       const my=isMystery()&&!!vr.cmap&&vr.cmap[d]!==undefined,ci=my?vr.cmap[d]:0,width=my&&!won?64:30+70*(d/n);
       const lifted=(sel===i&&j===p.length-1?' lifted':'')+(lm&&lm[1]===i&&j===p.length-1?(flipNow()?' flip':' moved'):d===flipAnim?' flip':'')+(ori[d]?' down':'');
-      const [c,t]=my?[COLORS[ci],TEXT[ci]]:diskColor(d);
-      if(my)return `<div class="disk${lifted}" style="--c:${c};--t:${t};--h:${H}px;--g:${gap}px;width:${width}%" data-d="${d}" aria-label="${MY_NAME[ci]} disk${won?', size '+d:''}">${won?d:MY_SYM[ci]}</div>`;
+      const [c,t]=my?(won&&vr.rule==='myclash'?[TRI[triOf(d)],'#fff']:[COLORS[ci],TEXT[ci]]):diskColor(d);
+      if(my)return `<div class="disk${lifted}" style="--c:${c};--t:${t};--h:${H}px;--g:${gap}px;width:${width}%" data-d="${d}" aria-label="${MY_NAME[ci]} disk${won?', size '+d:''}${ori[d]?', upside down':''}">${ori[d]?'<span class="dn" aria-hidden="true">▼</span>':''}${won?d:MY_SYM[ci]}</div>`;
       return `<div class="disk${lifted}" style="--c:${c};--t:${t};--h:${H}px;--g:${gap}px;width:${width}%" data-d="${d}" aria-label="Disk ${d}${ori[d]?', upside down':''}">${ori[d]?'<span class="dn" aria-hidden="true">▼</span>':''}${d}</div>`;
     }).join('');
     return `<div class="${cls.join(' ')}" data-i="${i}" role="button" aria-label="Rod ${i+1}${i===2?' (goal)':''}, ${p.length} disks"><span class="tag">${i+1}${i===2?'<b class="goalTag">Goal</b>':''}</span>${vr&&vr.rule==='oneway'?`<span class="vtip">→ ${(i+1)%3+1}</span>`:vr&&vr.rule==='adjacent'?`<span class="vtip">${i===1?'↔ 1, 3':'↔ 2'}</span>`:''}${disks}</div>`;
@@ -863,7 +869,7 @@ function render(){
     const pb=pzBest(pz.n,pz.i,pz.rule);bestEl.textContent=pb?pb.moves.toLocaleString():'—';
     if(pb){const sm=document.createElement('small');sm.textContent='in '+fmtMs(pb.ms);bestEl.append(sm)}
     }
-  }else if(vr&&vr.rule==='mystery'){
+  }else if(vr&&isMyRule(vr.rule)){
     $('lblMin').textContent='Target';$('lblTime').textContent='Time';$('lblBest').textContent='Your best';
     minEl.textContent=vr.lo?`${vr.lo}–${vr.hi}`:'—';
     $('time').textContent=fmt(elapsed());
@@ -892,7 +898,8 @@ function whyNot(a,b){
   const rule=ruleNow(),top=pegs[a][pegs[a].length-1],dst=pegs[b][pegs[b].length-1];
   if(rule==='adjacent'&&Math.abs(a-b)!==1)return `Neighbours only: rods ${a+1} and ${b+1} aren't next to each other.`;
   if(rule==='oneway'&&b!==(a+1)%3)return `One-way — rod ${a+1} can only send disks to rod ${(a+1)%3+1}.`;
-  if(dst!==undefined&&top>dst&&rule==='mystery')return `Bounced! ${myName(top)} is bigger than ${myName(dst)}.`;
+  if(dst!==undefined&&top>dst&&isMyRule(rule))return `Bounced! ${myName(top)} is bigger than ${myName(dst)}.`;
+  if(dst!==undefined&&rule==='myclash'&&triOf(top)===triOf(dst))return `Clash! ${myName(top)} and ${myName(dst)} are secretly the same colour.`;
   if(dst!==undefined&&top>dst)return `Not allowed — disk ${top} is bigger than disk ${dst}.`;
   if(hasColor(rule)&&dst!==undefined&&triOf(top)===triOf(dst))return `Not allowed: disks ${top} and ${dst} are both ${TRI_NAME[triOf(top)]}.`;
   return '';
@@ -939,7 +946,7 @@ function select(i){
   }
   if(i===sel){sel=null;say('Put it back.');render();if(lesson||wheels)lessonTalk('back');return}
   const top=pegs[sel][pegs[sel].length-1],dst=pegs[i][pegs[i].length-1];
-  const why=whyNot(sel,i);if(why){if(isMystery()&&why.startsWith('Bounced'))vr.bumps++;reject(i,why);return}
+  const why=whyNot(sel,i);if(why){if(isMystery()&&/^(Bounced|Clash)/.test(why))vr.bumps++;reject(i,why);return}
   if(bm){const a=sel;sel=null;bmAnswer(a,i);return}
   const before=tutorActive()?togo():0;
   doMove(sel,i);sel=null;say('');render();
@@ -1028,7 +1035,7 @@ function runLevelDone(){
   const now=Date.now(),split=now-run.lvlStart,st=run.steps[run.k];
   run.splits.push(split);
   if(run.kind==='levels')recordLevel(n,moves,Math.round(split/1000));
-  else if(run.kind==='variant'&&run.rule==='mystery'){}   // run levels are timed, not scored on moves
+  else if(run.kind==='variant'&&isMyRule(run.rule)){}   // run levels are timed, not scored on moves
   else if(run.kind==='variant'){const b=vrBest(run.rule,n),secs=Math.round(split/1000);if(!b||moves<b.moves||(moves===b.moves&&secs<b.secs)){try{localStorage.setItem(vrKey(run.rule,n),JSON.stringify({moves,secs}))}catch(e){}}}
   else{const b=pzBest(st.n,st.i,run.rule);if(!b||moves<b.moves||(moves===b.moves&&split<b.ms)){try{localStorage.setItem(pzKey(st.n,st.i,run.rule),JSON.stringify({moves,ms:split}))}catch(e){}}}
   if(run.k<run.steps.length-1){
@@ -1084,12 +1091,12 @@ function puzzleDone(){
 }
 function variantDone(){
   won=true;clearInterval(timer);
-  const secs=elapsed(),prev=vrBest(vr.rule,n),my=vr.rule==='mystery';
+  const secs=elapsed(),prev=vrBest(vr.rule,n),my=isMyRule(vr.rule);
   const over=b=>b.moves/(b.lo||b.par||1);   // Mystery: every tower is different, so compare against its target
   const isBest=!tutorUsed&&(!prev||(my?over({moves,lo:vr.lo})<over(prev):moves<prev.moves)||((my?over({moves,lo:vr.lo})===over(prev):moves===prev.moves)&&secs<prev.secs));
   if(isBest){try{localStorage.setItem(vrKey(vr.rule,n),JSON.stringify(my?{moves,secs,par:vr.par,lo:vr.lo,hi:vr.hi,bumps:vr.bumps}:{moves,secs}))}catch(e){}}
   $('winTitle').textContent=my?(moves<=vr.par?'Perfect!':moves<=vr.lo?'Brilliant!':moves<=vr.hi?'On target!':'Solved!'):moves===vr.par?'Perfect — par!':'Solved!';
-  if(my){const st=myStars({moves,lo:vr.lo,hi:vr.hi});$('winText').textContent=`Sizes revealed! ${moves} moves (target ${vr.lo}–${vr.hi}) and ${vr.bumps} bounce${vr.bumps===1?'':'s'}, in ${fmt(secs)}. ${'★'.repeat(st)}${'☆'.repeat(3-st)} With the sizes showing it takes ${vr.par}.`+(isBest&&prev?' New personal best.':'')}
+  if(my){const st=myStars({moves,lo:vr.lo,hi:vr.hi});$('winText').textContent=`${vr.rule==='myclash'?'Sizes and colours':'Sizes'} revealed! ${moves} moves (target ${vr.lo}–${vr.hi}) and ${vr.bumps} bounce${vr.bumps===1?'':'s'}, in ${fmt(secs)}. ${'★'.repeat(st)}${'☆'.repeat(3-st)} With the sizes showing it takes ${vr.par}.`+(isBest&&prev?' New personal best.':'')}
   else $('winText').textContent=`${VR[vr.rule].name}: ${moves.toLocaleString()} moves (par ${vr.par.toLocaleString()}) in ${fmt(secs)}.`+(tutorUsed?' Tutor mode was on, so this score isn\'t saved.':isBest?(prev?' New personal best.':''):` Your best is ${prev.moves.toLocaleString()}.`);
   setShare(`I beat ${VR[vr.rule].name} with ${n} disks in Towers+ in ${moves.toLocaleString()} moves (par ${vr.par.toLocaleString()}) and ${fmt(secs)}.`,isBest,currentHash());
   $('splits').hidden=true;
@@ -1222,7 +1229,7 @@ function bfs6(rule,k,startCode,wantPath){
 }
 const codeOf=st=>{let c=0;st.forEach((p,i)=>p.forEach(d=>c+=i*P3[d-1]));return c};
 const parCache={};
-function parFor(rule,k){if(rule==='mystery')return 2**k-1;const key=rule+k;if(parCache[key]===undefined)parCache[key]=rule==='adjacent'?P3[k]-1:rule==='flip'?2**(k+1)-2:rule==='flipcolor'?(k===9?1954:bfs6(rule,k,0,false)):bfs(rule,k,0,false);return parCache[key]}
+function parFor(rule,k){if(isMyRule(rule))return 2**k-1;const key=rule+k;if(parCache[key]===undefined)parCache[key]=rule==='adjacent'?P3[k]-1:rule==='flip'?2**(k+1)-2:rule==='flipcolor'?(k===9?1954:bfs6(rule,k,0,false)):bfs(rule,k,0,false);return parCache[key]}
 /* ---- solution player: step, rewind, play at a chosen speed ---- */
 const SPEEDS=[1,2,4],SPEED_NAMES=['Slow','Medium','Fast'];
 const PLAY_ICON='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 4v16l13-8z" fill="currentColor"/></svg>',PAUSE_ICON='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor"/></svg>';
@@ -1345,16 +1352,18 @@ $('shClose').onclick=()=>$('shareSheet').classList.remove('show');
 $('shareSheet').addEventListener('pointerdown',e=>{if(e.target===$('shareSheet'))$('shareSheet').classList.remove('show')});
 /* ---- variants ---- */
 const VMIN=3,VMAX=10;
-const vmax=r=>r==='flip'||r==='mystery'?8:r==='flipcolor'?9:VMAX;   // Mystery has 8 colours   // 6 states per disk: Flip stops at 8; Clash × Flip has far fewer legal positions, so it can go to 9
+const vmax=r=>r==='myflip'?6:r==='flip'||isMyRule(r)?8:r==='flipcolor'?9:VMAX;   // Mystery has 8 colours   // 6 states per disk: Flip stops at 8; Clash × Flip has far fewer legal positions, so it can go to 9
 const VR={
   mystery:{name:'Mystery',card:'Every disk looks the same size, in a random order. Try a move to find out which is bigger.',rule:'Every disk looks the same size, and the tower starts in a random order. The real sizes are hidden, but the usual rule still holds: a disk only fits on a bigger one. Try a move: if it fits, that disk is smaller; if it bounces, it is bigger. The sizes are revealed when you finish. Every tower is different, so instead of a fixed par you get a target range of moves.',ico:'<svg viewBox="0 0 56 40" class="ico"><rect x="10" y="29" width="36" height="7" rx="3.5" fill="currentColor"/><rect x="10" y="20" width="36" height="7" rx="3.5" fill="currentColor" opacity=".7"/><rect x="10" y="11" width="36" height="7" rx="3.5" fill="currentColor" opacity=".45"/><text x="28" y="9" text-anchor="middle" font-size="11" font-weight="800" fill="currentColor">?</text></svg>'},
+  myclash:{name:'Mystery × Clash',card:'Hidden sizes and hidden colours. A disk can bounce for being too big, or for secretly matching.',rule:'Mystery and Colour Clash at once. Sizes are hidden, and so are the Clash colours: every disk is secretly red, green or blue (red, green, blue, red… from the smallest up). A disk only fits on a bigger one, and never on one of its own secret colour. A blocked move tells you why. Sizes and colours are revealed when you finish.',ico:'<svg viewBox="0 0 56 40" class="ico"><rect x="12" y="28" width="32" height="8" rx="4" fill="currentColor"/><rect x="12" y="18" width="32" height="8" rx="4" fill="currentColor" opacity=".7"/><rect x="12" y="8" width="32" height="8" rx="4" fill="currentColor" opacity=".45"/><text x="50" y="16" font-size="15" font-weight="900" fill="#e2462c" text-anchor="middle">?</text></svg>'},
+  myflip:{name:'Mystery × Flip',card:'Hidden sizes, and every move turns the disk over. Finish all the right way up.',rule:'Mystery and Flip at once. Sizes are hidden and the tower starts in a random order; a disk only fits on a bigger one. Every move turns the disk over (upside-down disks show ▼), and every disk must finish the right way up. Up to 6 disks.',ico:'<svg viewBox="0 0 56 40" class="ico"><rect x="12" y="28" width="32" height="8" rx="4" fill="currentColor"/><rect x="12" y="18" width="32" height="8" rx="4" fill="currentColor" opacity=".7"/><rect x="12" y="8" width="32" height="8" rx="4" fill="currentColor" opacity=".45"/><path d="M44 14c3-8 9-8 9 0" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>'},
   adjacent:{name:'Neighbours only',card:'Only to the rod next door: 1 ↔ 2 ↔ 3. Never straight from 1 to 3.',rule:'Disks may only move to a neighbouring rod: 1 ↔ 2 and 2 ↔ 3. Never straight from 1 to 3.',ico:'<svg viewBox="0 0 56 40" class="ico"><path d="M6 20h44M14 12l-8 8 8 8M42 12l8 8-8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="28" cy="20" r="4" fill="currentColor"/></svg>'},
   oneway:{name:'One-way',card:'Disks only travel clockwise: 1 → 2 → 3 → 1.',rule:'Disks only travel clockwise: 1 → 2 → 3 → 1. Every rod sends to the next one.',ico:'<svg viewBox="0 0 56 40" class="ico"><path d="M12 30A16 13 0 1 1 44 30" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M38 24l6 6 6-6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>'},
   flip:{name:'Flip',rule:'Every move turns the disk over. Finish with every disk the right way up.',ico:'<svg viewBox="0 0 56 40" class="ico"><rect x="6" y="24" width="44" height="11" rx="5.5" fill="currentColor"/><path d="M13 18C17 5 39 5 43 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M36 15l7 3 2-7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>'},
   flipcolor:{name:'Clash × Flip',card:'Flip and Colour Clash at once. Finish all the right way up.',rule:'Flip and Colour Clash together: every move turns the disk over, a disk may never land on its own colour, and every disk must finish the right way up.',ico:'<svg viewBox="0 0 56 40" class="ico"><rect x="4" y="30" width="48" height="8" rx="4" fill="#3a7bd5"/><rect x="10" y="20" width="36" height="8" rx="4" fill="#2f9e5b"/><path d="M15 15C19 3 37 3 41 15" fill="none" stroke="#e2462c" stroke-width="3" stroke-linecap="round"/><path d="M34 12l7 3 2-7" fill="none" stroke="#e2462c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>'},
   color:{name:'Colour Clash',card:'Red, green, blue in turn. A disk may never land on its own colour.',rule:'Disks are red, green and blue in turn. As well as the size rule, a disk may never land on one of its own colour. Bites from 4 disks up.',ico:'<svg viewBox="0 0 56 40" class="ico"><rect x="4" y="27" width="48" height="9" rx="4.5" fill="#3a7bd5"/><rect x="10" y="16" width="36" height="9" rx="4.5" fill="#2f9e5b"/><rect x="16" y="5" width="24" height="9" rx="4.5" fill="#e2462c"/></svg>'}
 };
-const VR_SHORT={mystery:'Sizes are hidden: a disk only fits on a bigger one. Try a move to find out.',adjacent:'Neighbouring rods only.',oneway:'Clockwise only: 1 → 2 → 3 → 1.',color:'Never on a disk of its own colour.',flip:'Every move flips the disk over. Finish with all of them the right way up (upside-down disks are striped ▼).',flipcolor:'Every move flips the disk, and never on its own colour. Finish all the right way up (upside-down disks are striped ▼).'};
+const VR_SHORT={mystery:'Sizes are hidden: a disk only fits on a bigger one. Try a move to find out.',myclash:'Sizes and Clash colours are hidden. A disk only fits on a bigger one of a different secret colour.',myflip:'Sizes are hidden, and every move flips the disk. Finish with all of them the right way up (▼ is upside down).',adjacent:'Neighbouring rods only.',oneway:'Clockwise only: 1 → 2 → 3 → 1.',color:'Never on a disk of its own colour.',flip:'Every move flips the disk over. Finish with all of them the right way up (upside-down disks are striped ▼).',flipcolor:'Every move flips the disk, and never on its own colour. Finish all the right way up (upside-down disks are striped ▼).'};
 for(const k of ['flip','flipcolor']){const v=VR[k];delete VR[k];VR[k]=v}   // list them after Colour Clash
 const vrKey=(rule,k)=>`hanoi-vr-${rule}-${k}`;
 function vrBest(rule,k){try{return JSON.parse(localStorage.getItem(vrKey(rule,k)))}catch(e){return null}}
@@ -1380,12 +1389,12 @@ function renderVrList(rule){
   }
   $('vrList').innerHTML=Array.from({length:vmax(rule)-VMIN+1},(_,j)=>{
     const k=VMIN+j,b=vrBest(rule,k);
-    if(rule==='mystery'){const st=myStars(b);if(b)solved++;
+    if(isMyRule(rule)){const st=myStars(b);if(b)solved++;
       return `<button class="lvl${b?' done':''}" data-n="${k}" aria-label="${k} disks"><span class="num">${k}<small>disks</small></span><span class="st">${'<b>★</b>'.repeat(st)}${'★'.repeat(3-st)}</span><span class="bs">${b?b.moves+(b.lo?` · target ${b.lo}–${b.hi}`:''):'Not solved yet'}</span></button>`}
     const par=parFor(rule,k),st=vrStars(par,b);if(b)solved++;
     return `<button class="lvl${b?' done':''}" data-n="${k}" aria-label="${k} disks, par ${par}"><span class="num">${k}<small>disks</small></span><span class="st">${'<b>★</b>'.repeat(st)}${'★'.repeat(3-st)}</span><span class="bs">${b?b.moves.toLocaleString()+' · par '+par.toLocaleString():'par '+par.toLocaleString()}</span></button>`;
   }).join('');
-  $('vrTitle').textContent=VR[rule].name;$('resetVr').textContent='Reset scores';$('vrFoot').textContent=rule==='mystery'?'★★★ at or under the target · ★★ within it · ★ solved':'★★★ par · ★★ within 1.5× par · ★ solved';
+  $('vrTitle').textContent=VR[rule].name;$('resetVr').textContent='Reset scores';$('vrFoot').textContent=isMyRule(rule)?'★★★ at or under the target · ★★ within it · ★ solved':'★★★ par · ★★ within 1.5× par · ★ solved';
   $('vrSub').textContent=`${solved}/${vmax(rule)-VMIN+1} solved`;
   $('vrRuleText').textContent=VR[rule].rule;
 }
@@ -1502,8 +1511,8 @@ $('dailySheet').addEventListener('pointerdown',e=>{if(e.target===$('dailySheet')
 // The link never carries a date, so it can't be used to open a future day's puzzle.
 // Older links that still contain a date are accepted, but the date in them is ignored.
 /* ---- links: every game has a #name, e.g. #level-7, #puzzle-5-3, #colours-5-speed ---- */
-const RULE_SLUG={mystery:'mystery',adjacent:'neighbours',oneway:'oneway',color:'colours',flip:'flip',flipcolor:'flipcolours'};
-const SLUG_RULE={mystery:'mystery',neighbours:'adjacent',neighbors:'adjacent',adjacent:'adjacent',oneway:'oneway',colours:'color',colors:'color',color:'color',flip:'flip',flipcolours:'flipcolor',flipcolors:'flipcolor',clash:'color',colourclash:'color',clashflip:'flipcolor'};
+const RULE_SLUG={mystery:'mystery',myclash:'mysteryclash',myflip:'mysteryflip',adjacent:'neighbours',oneway:'oneway',color:'colours',flip:'flip',flipcolor:'flipcolours'};
+const SLUG_RULE={mystery:'mystery',mysteryclash:'myclash',mysteryflip:'myflip',neighbours:'adjacent',neighbors:'adjacent',adjacent:'adjacent',oneway:'oneway',colours:'color',colors:'color',color:'color',flip:'flip',flipcolours:'flipcolor',flipcolors:'flipcolor',clash:'color',colourclash:'color',clashflip:'flipcolor'};
 const slugPart=rule=>rule&&rule!=='classic'?RULE_SLUG[rule]+'-':'';
 function currentHash(){
   if(lesson)return n===4?'#learn-4':'#learn';
@@ -1548,11 +1557,11 @@ function clearModes(){if(run){clearInterval(run.cd);clearTimeout(run.cdHide)}doc
 function startVariant(rule,k){
   stopSolve();clearInterval(timer);clearModes();
   vr={rule,par:parFor(rule,k)};
-  document.body.classList.add('vr');document.body.classList.toggle('mystery',rule==='mystery');
+  document.body.classList.add('vr');document.body.classList.toggle('mystery',isMyRule(rule));
   $('levelsBtn').textContent='Menu';
   startEl.classList.remove('show');
   n=k;newGame();
-  say(rule==='mystery'?`Mystery, ${k} disks. ${VR_SHORT[rule]}`:`${VR[rule].name}, ${k} disks, par ${vr.par.toLocaleString()}. ${VR_SHORT[rule]}`);
+  say(isMyRule(rule)?`${VR[rule].name}, ${k} disks. ${VR_SHORT[rule]}`:`${VR[rule].name}, ${k} disks, par ${vr.par.toLocaleString()}. ${VR_SHORT[rule]}`);
   boardEl.focus({preventScroll:true});
 }
 $('vrRules').addEventListener('click',e=>{const b=e.target.closest('.rcard');if(b){showVrList(b.dataset.rule);tipFor('rule-'+b.dataset.rule)}});
@@ -1566,7 +1575,7 @@ function rng(seed){return()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>
 // fewest moves from any legal position to all disks on rod 3
 function parOf(pos,k){let total=0,target=2;for(let d=k;d>=1;d--){if(pos[d]!==target){total+=2**(d-1);target=3-pos[d]-target}}return total}
 // which rules the Puzzles tab offers, and the disk counts for each
-const PZ_RULES=['classic','adjacent','oneway','color'],PZ_CHIP={mystery:'Mystery',classic:'Classic',adjacent:'Neighbours',oneway:'One-way',color:'Colour Clash',flip:'Flip',flipcolor:'Clash × Flip'};
+const PZ_RULES=['classic','adjacent','oneway','color'],PZ_CHIP={mystery:'Mystery',myclash:'Mystery × Clash',myflip:'Mystery × Flip',classic:'Classic',adjacent:'Neighbours',oneway:'One-way',color:'Colour Clash',flip:'Flip',flipcolor:'Clash × Flip'};
 const PZ_RULES_P=[...PZ_RULES,'flip','flipcolor'];   // puzzles and Best move cover every rule
 // variant puzzles stay at or under PZ_PAR_MAX moves, so each rule stops at the largest size that still allows that
 const PZ_PAR_MAX=500,PZ_VMAX={adjacent:6,oneway:7,color:9,flip:8,flipcolor:8};
@@ -1898,7 +1907,7 @@ function renderTargets(){
   targetsEl.innerHTML=html.join('');
 }
 // the menu: pick a game (Classic, Colour Clash, Flip, Clash × Flip, or one of the other variants), then how to play it
-const MORE_RULES=['adjacent','oneway','mystery'];
+const MORE_RULES=['adjacent','oneway','mystery','myclash','myflip'];
 let moreRule='adjacent';try{const s=localStorage.getItem('hanoi-moreRule');if(MORE_RULES.includes(s))moreRule=s}catch(e){}
 const famOf=r=>r==='classic'||r==='color'||r==='flip'||r==='flipcolor'?r:'more';
 const curRule=()=>mode==='levels'?'classic':mode==='variant'?(vrView||'color'):mode==='puzzle'?pzRule:bmRule;
@@ -1909,7 +1918,7 @@ const FAM_ICO={classic:'<svg viewBox="0 0 36 22" aria-hidden="true"><rect x="1" 
 const famIco=f=>FAM_ICO[f]||VR[f].ico.replace(/class="ico"\s*/,'');
 for(const b of document.querySelectorAll('.fam'))b.innerHTML=famIco(b.dataset.fam)+`<span>${FAM_NAME[b.dataset.fam]}</span>`;
 function goMenu(rule,play){
-  if(rule==='mystery')play='free';   // a new random tower each game: no puzzles or Best move
+  if(isMyRule(rule))play='free';   // a new random tower each game: no puzzles or Best move
   if(famOf(rule)==='more'){moreRule=rule;try{localStorage.setItem('hanoi-moreRule',rule)}catch(e){}}
   if(play==='free'){if(rule==='classic')return setMode('levels');vrView=rule;$('vrRulesWrap').hidden=true;$('vrLevelsWrap').hidden=false;return setMode('variant')}
   if(play==='puzzle'){if(pzRule!==rule){setPzRule(rule);pzView=null}return setMode('puzzle')}
@@ -1922,7 +1931,7 @@ function renderFam(){
   const mr=$('moreRules');mr.hidden=f!=='more';
   if(f==='more')mr.innerHTML=MORE_RULES.map(rl=>`<button role="radio" aria-checked="${rl===rule}" data-rule="${rl}" aria-label="${ruleLabel(rl)}">${PZ_CHIP[rl]}</button>`).join('');
   $('srToggle').classList.toggle('off',pl==='best');
-  for(const t of document.querySelectorAll('.tab'))t.classList.toggle('off',rule==='mystery'&&t.dataset.play!=='free');
+  for(const t of document.querySelectorAll('.tab'))t.classList.toggle('off',isMyRule(rule)&&t.dataset.play!=='free');
 }
 function setMode(m){
   if(m==='speed'){m='levels';speedOn=true}
