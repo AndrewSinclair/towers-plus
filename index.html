@@ -163,6 +163,9 @@ kbd{font:700 13px Nunito,sans-serif;border:1px solid var(--line);border-bottom-w
 .lvl .st b{color:#e9a91c;font-weight:400}
 .lvl .bs{font-size:13px;line-height:1.2;color:var(--mute);white-space:nowrap;font-weight:600}
 .lvl.done{background:color-mix(in srgb,#f3c623 9%,var(--panel))}
+.thin .disk{font-size:0}   /* too thin for numbers */
+.lvl.legend{grid-column:1/-1;flex-direction:row;gap:12px;background:linear-gradient(135deg,color-mix(in srgb,#f3c623 22%,var(--panel)),var(--panel) 70%);border:2px solid #c9a227}
+.lvl.legend .bs{color:#f3d36b}
 .lvl.next{border:2px solid var(--acc)}.lvl.next .bs{color:var(--acc)}
 .startFoot{flex:none;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;font-size:13px;color:var(--mute)}
 .startFoot .link{background:none;border:0;min-height:40px;padding:0 4px;color:var(--mute);text-decoration:underline;font-size:13px}
@@ -849,6 +852,7 @@ const myStars=b=>!b?0:b.lo?(b.moves<=b.lo?3:b.moves<=b.hi?2:1):1;
 const flipNow=()=>!!(vr&&isFlip(vr.rule)),downCount=()=>ori.slice(1,n+1).filter(Boolean).length;
 
 for(let i=3;i<=16;i++)nSel.insertAdjacentHTML('beforeend',`<option value="${i}">${i} disks</option>`);
+nSel.insertAdjacentHTML('beforeend','<option value="64">64 disks (the legend)</option>');
 try{const s=+localStorage.getItem('hanoi-n');if(s>=3&&s<=16)n=s}catch(e){}
 nSel.value=n;
 
@@ -904,7 +908,8 @@ function newGame(){
   if(sv){   // pick up where they left off
     pegs=sv.pegs.map(p=>p.slice());ori=sv.ori.slice();moves=sv.moves;history=sv.history||[];if(isMystery())vr.bumps=sv.bumps||0;
     if(sv.ms){t0=Date.now()-sv.ms;timer=pz?setInterval(()=>$('time').textContent=fmtMs(Date.now()-t0),100):setInterval(()=>$('time').textContent=fmt(elapsed()),1000)}
-    setTimeout(()=>{if(moves===sv.moves&&!won)say(`Welcome back! Your game is just as you left it, ${moves.toLocaleString()} move${moves===1?'':'s'} in. Restart to begin again.`,'good')},0);
+    if(n===LEGEND&&!pz&&!vr)setTimeout(()=>{if(moves===sv.moves&&!won)say(`The legend continues: ${moves.toLocaleString()} moves done, at least ${(2n**BigInt(n)-1n-BigInt(moves)).toLocaleString()} to go.`,'good')},0);
+    else setTimeout(()=>{if(moves===sv.moves&&!won)say(`Welcome back! Your game is just as you left it, ${moves.toLocaleString()} move${moves===1?'':'s'} in. Restart to begin again.`,'good')},0);
   }
   $('win').classList.remove('show');
   tutorUsed=tutorOn&&vr&&vr.rule==='color';
@@ -920,8 +925,9 @@ function say(t,cls=''){msgEl.textContent=t;msgEl.className='msg '+cls}
 
 function render(){
   const avail=(pegsEl.clientHeight||300)-56;
-  const gap=n>10?1:3;
-  const H=Math.max(6,Math.min(30,Math.floor(avail/n)-gap));
+  const gap=n>MAXN?0:n>10?1:3;
+  const H=Math.max(n>MAXN?2:6,Math.min(30,Math.floor(avail/n)-gap));   // the 64-disk legend packs them thin
+  pegsEl.classList.toggle('thin',H<10);
   pegsEl.classList.toggle('holding',sel!==null);
   autoSave();
   const introP=myIntroPegs();
@@ -988,7 +994,7 @@ function render(){
     if(vb){const sm=document.createElement('small');sm.textContent='in '+fmt(vb.secs);bestEl.append(sm)}
   }else{
     $('lblMin').textContent='Min moves';$('lblTime').textContent='Time';$('lblBest').textContent='Your best';
-    minEl.textContent=(2**n-1).toLocaleString();
+    if(n===LEGEND){minEl.textContent='18.4';const q=document.createElement('small');q.textContent=' quintillion';minEl.append(q);minEl.title=minMovesText(n)+' moves'}else{minEl.textContent=minMovesText(n);minEl.title=''}
     $('time').textContent=fmt(elapsed());
     const b=getBest();bestEl.textContent=b?b.moves.toLocaleString():'—';
     if(b){const sm=document.createElement('small');sm.textContent='in '+fmt(b.secs);bestEl.append(sm)}
@@ -1090,7 +1096,7 @@ function gameLabel(){
   if(pz&&pz.daily)return `Daily puzzle · ${rl(pz.daily.rule)}${n} disks`;
   if(pz)return `Puzzle #${pz.i+1} · ${rl(pz.rule)}${n} disks`;
   if(vr)return `${VR[vr.rule].name} · ${n} disks${wheels?' · training wheels':''}`;
-  return `Classic · ${n} disks`;
+  return n===LEGEND?`The legend · ${n} disks`:`Classic · ${n} disks`;
 }
 const runName=sp=>sp.kind==='puzzle'?`${sp.target}-disk ${sp.rule&&sp.rule!=='classic'?VR[sp.rule].name+' ':''}puzzle #${sp.i+1}`:sp.kind==='variant'?`${VR[sp.rule].name}, 3 → ${sp.target} disks`:`3 → ${sp.target} disks`;
 const stepLabel=st=>st.i!==undefined?'#'+(st.i+1):st.n+' disks';
@@ -1227,7 +1233,7 @@ function checkWin(){
   const isBest=!b||moves<b.moves||(moves===b.moves&&secs<b.secs);
   if(isBest)setBest({moves,secs});
   $('winTitle').textContent=moves===min?'Perfect solve!':'Solved!';
-  $('winText').textContent=`${moves.toLocaleString()} moves in ${fmt(secs)}`+(moves===min?' — the fewest possible.':` — the fewest possible is ${min.toLocaleString()}.`)+(isBest?' New personal best.':'');
+  $('winText').textContent=`${moves.toLocaleString()} moves in ${fmt(secs)}`+(moves===min?' — the fewest possible.':` — the fewest possible is ${minMovesText(n)}.`)+(isBest?' New personal best.':'');
   setShare(`I solved ${n} disks in Towers+ in ${moves.toLocaleString()} moves`+(moves===min?' (the fewest possible!)':'')+` and ${fmt(secs)}.`,isBest,currentHash());
   const more=n<16;
   $('harder').style.display=more?'':'none';
@@ -1267,8 +1273,8 @@ function flyDisk(d,from){
 }
 
 /* auto-solve from the current position (works mid-game) */
-function solveFrom(){
-  const out=[];
+function solveFrom(limit=Infinity){
+  const out=[],FULL={};
   const st=pegs.map(p=>p.slice());
   const loc=d=>st.findIndex(p=>p.includes(d));
   function go(k,target){
@@ -1277,10 +1283,10 @@ function solveFrom(){
     if(from===target){go(k-1,target);return}
     const spare=3-from-target;
     go(k-1,spare);
-    st[target].push(st[from].pop());out.push([from,target]);
+    st[target].push(st[from].pop());out.push([from,target]);if(out.length>=limit)throw FULL;
     go(k-1,target);
   }
-  go(n,2);
+  try{go(n,2)}catch(e){if(e!==FULL)throw e}
   return out;
 }
 const P3=[];for(let i=0,v=1;i<=16;i++,v*=3)P3.push(v);
@@ -1342,7 +1348,7 @@ const PLAY_ICON='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="tr
 function startSolve(){
   if(won||run||pz||bm||solving||isMystery())return;
   sel=null;
-  const steps=vr?((isFlip(vr.rule)?(n>=9?flipSolve(vr.rule,n,code6(pegs,ori)):bfs6(vr.rule,n,code6(pegs,ori),true)):bfs(vr.rule,n,codeOf(pegs),true))||[]):solveFrom();
+  const steps=vr?((isFlip(vr.rule)?(n>=9?flipSolve(vr.rule,n,code6(pegs,ori)):bfs6(vr.rule,n,code6(pegs,ori),true)):bfs(vr.rule,n,codeOf(pegs),true))||[]):solveFrom(n>MAXN?50000:Infinity);   // 64 disks: the first 50,000 moves
   if(!steps.length)return;
   solving={steps,idx:0,base:pegs.map(p=>p.slice()),baseOri:ori.slice(),baseMoves:moves,baseHistory:history.slice(),last:null,tick:null,speed:0,pausedAt:Date.now()};
   clearInterval(timer);
@@ -1405,6 +1411,10 @@ $('pSlower').onclick=()=>pSpeed(-1);
 $('pFaster').onclick=()=>pSpeed(1);
 $('pDone').onclick=pDone;
 
+// The legend: an extra Classic level of 64 disks, as in the old story of the temple. 2^64 − 1 is too big for an
+// ordinary number, so its move count is written out with BigInt. It isn't part of the 3–16 progress or speedruns.
+const LEGEND=64;
+const minMovesText=k=>k>40?(2n**BigInt(k)-1n).toLocaleString():(2**k-1).toLocaleString();
 const MINN=3,MAXN=16,startEl=$('start'),levelsEl=$('levels');
 const starsFor=(k,b)=>{if(!b)return 0;const m=2**k-1;return b.moves<=m?3:b.moves<=Math.ceil(m*1.5)?2:1};
 function bestFor(k){try{return JSON.parse(localStorage.getItem('hanoi-best-'+k))}catch(e){return null}}
@@ -1419,6 +1429,8 @@ function renderLevels(){
     const line=b?`${b.moves.toLocaleString()} moves · ${fmt(b.secs)}`:isNext?'Next up':'Not solved yet';
     html.push(`<button class="lvl${b?' done':''}${isNext?' next':''}" data-n="${k}" aria-label="${k} disks, ${st} of 3 stars. ${line}"><span class="num">${k}<small>disks</small></span><span class="st">${'<b>★</b>'.repeat(st)}${'★'.repeat(3-st)}</span><span class="bs">${line}</span></button>`);
   }
+  let lgSave=null;try{lgSave=JSON.parse(localStorage.getItem('hanoi-save-#level-'+LEGEND))}catch(e){}
+  html.push(`<button class="lvl legend" data-n="${LEGEND}" aria-label="The legend: ${LEGEND} disks. Designed to take practically forever.${lgSave?' In progress, '+lgSave.moves+' moves.':''}"><span class="num">${LEGEND}<small>disks</small></span><span class="bs">The legend · ${lgSave?`in progress, ${lgSave.moves.toLocaleString()} moves`:'takes practically forever'}</span></button>`);
   levelsEl.innerHTML=html.join('');
   const lv=MAXN-MINN+1;
   $('progBar').style.width=(total/(lv*3)*100)+'%';
@@ -1641,7 +1653,7 @@ function routeHash(){
   if(h==='#best-practice'){startBest('classic',3,true);return true}
   const p=h.slice(1).toLowerCase().split('-'),num=v=>/^\d+$/.test(v||'')?+v:NaN,speed=p[p.length-1]==='speed';
   $('dailySheet').classList.remove('show');$('shareSheet').classList.remove('show');rulesEl.classList.remove('show');guideEl.classList.remove('show');
-  if(p[0]==='level'){const k=num(p[1]);if(k>=MINN&&k<=MAXN){speed?startRun({kind:'levels',target:k}):chooseLevel(k);return true}}
+  if(p[0]==='level'){const k=num(p[1]);if(k===LEGEND&&!speed){chooseLevel(k);return true}if(k>=MINN&&k<=MAXN){speed?startRun({kind:'levels',target:k}):chooseLevel(k);return true}}
   if(p[0]==='best'){const rule=SLUG_RULE[p[1]]||'classic';if(rule!=='classic')p.splice(1,1);const k=num(p[1]);if(k>=BM_MINN&&k<=bmMaxN(rule)){startBest(rule,k);return true}}
   if(p[0]==='puzzle'){const rule=SLUG_RULE[p[1]]||'classic';if(rule!=='classic')p.splice(1,1);
     const k=num(p[1]);if(k>=pzMinN(rule)&&k<=pzMaxN(rule)){
@@ -2088,6 +2100,7 @@ function chooseLevel(k){
   if(run||pz||vr||bm||lesson)clearModes();
   startEl.classList.remove('show');
   if(k===n)newGame();else setN(k);
+  if(k===LEGEND){if(!moves)say('The legend: 64 disks. Designed to take practically forever. Progress saves after every move.');setTimeout(()=>tipFor('legend'),0)}
   boardEl.focus({preventScroll:true});
 }
 levelsEl.addEventListener('click',e=>{const b=e.target.closest('.lvl');if(b)chooseLevel(+b.dataset.n)});
@@ -2130,7 +2143,7 @@ $('resetVr').onclick=()=>{
 };
 
 function setN(v){
-  v=Math.max(3,Math.min(16,v));if(v===n&&pegs)return newGame();
+  v=v===LEGEND?v:Math.max(3,Math.min(16,v));if(v===n&&pegs)return newGame();
   n=v;nSel.value=n;try{localStorage.setItem('hanoi-n',n)}catch(e){}
   newGame();
 }
@@ -2685,6 +2698,7 @@ const FAM_TIPS={
 };
 const FAM_GUIDE={classic:()=>gDone(GI.learn4)?'classic':'learn',color:()=>'colours',flip:()=>'flip',flipcolor:()=>'summit'};
 const TIPS={
+  legend:['The legend of 64 disks',`<p>In an old story, priests in a great temple move 64 golden disks between three diamond needles, by exactly these rules. When the last disk is in place, the world will end.</p><p>Don't worry. The fewest possible moves is <b>${minMovesText(64)}</b>. At one move every second, that takes about <b>585 billion years</b>, roughly 40 times the age of the universe.</p><p>This level is designed to take practically forever. Your progress is saved after every move, so you can chip away at it whenever you like.</p>`],
   levels:['Classic','<p>The original Tower of Hanoi. Move the whole tower to the Goal rod, one disk at a time, and never put a bigger disk on a smaller one.</p><p>Start with 3 disks and add one at a time. Each extra disk doubles the work. ★★★ means you used the fewest moves possible.</p>'],
   speed:['Speedrun','<p>Race the clock instead of counting moves. A run plays every level from 3 disks up to the one you pick, back to back, after a 3, 2, 1 countdown.</p><p>Lowest total time wins, with split times for each level. The switch works in Classic, Puzzles and Variants.</p>'],
   puzzle:['Puzzles','<p>Each puzzle starts from a scrambled position instead of a neat tower. Get every disk onto the Goal rod in as few moves as you can. Par is the fewest possible.</p><p>The game you pick at the top (Classic, Colour Clash, Flip, Clash × Flip or More) sets the rules.</p>'],
